@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>海外工程师实景沙盘 · SinoPower Global Engineer Academy (Ch 1–3)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Sticky Top Navigation -->
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <div class="brand" onclick="navigateTo('home')" role="button" tabindex="0">
+        <span class="brand-badge">SINOPOWER</span>
+        <div class="brand-text">
+          <strong>海外工程师实战沙盘</strong>
+          <span>Global Engineer Academy · Ch 1–3</span>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="主导航">
+        <button class="nav-pill active" data-view="home" onclick="navigateTo('home')">总览大厅</button>
+        <button class="nav-pill" data-view="ch1" onclick="navigateTo('ch1')">Ch 1 · 求职闯关</button>
+        <button class="nav-pill" data-view="ch2" onclick="navigateTo('ch2')">Ch 2 · 入职出征</button>
+        <button class="nav-pill" data-view="ch3" onclick="navigateTo('ch3')">Ch 3 · 项目初访</button>
+        <button class="nav-pill" data-view="report" onclick="navigateTo('report')">能力档案</button>
+        <button class="nav-pill hidden" id="navAdminBtn" data-view="admin" onclick="navigateTo('admin')">👩‍🏫 教师后台</button>
+      </nav>
+
+      <div class="topbar-controls">
+        <div class="accent-switcher" title="切换英式/美式地道真人神经语音">
+          <button class="accent-btn active" id="btnAccentUK" onclick="setAccent('uk')">🇬🇧 英音 UK</button>
+          <button class="accent-btn" id="btnAccentUS" onclick="setAccent('us')">🇺🇸 美音 US</button>
+        </div>
+        <button class="phrasebook-trigger" onclick="togglePhrasebook()" title="打开我的口袋表达本（随时收藏、复习与一键复制）">
+          🎒 口袋本 <span class="pb-badge" id="pbCountBadge">0</span>
+        </button>
+        <div class="score-chip" onclick="navigateTo('report')" title="查看综合能力档案">
+          <span class="score-dot"></span>
+          <span id="topProgressText">0%</span>
+        </div>
+        <div class="top-user-pill hidden" id="topUserPill"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Auth Gate Overlay (Student & Teacher Login / Register) -->
+  <div class="auth-gate hidden" id="authGate"></div>
+
+  <!-- Main Content Container -->
+  <main class="app-shell" id="appRoot">
+    <!-- Rendered dynamically by app.js -->
+  </main>
+
+  <!-- Friendly Student Toast Notification (replaces harsh alert popups) -->
+  <div class="student-toast hidden" id="studentToast"></div>
+
+  <!-- Pocket Phrasebook Slide-over Drawer -->
+  <div class="pb-backdrop hidden" id="pbBackdrop" onclick="togglePhrasebook()"></div>
+  <aside class="pb-drawer hidden" id="pbDrawer" aria-label="我的口袋表达本">
+    <div class="pb-header">
+      <div>
+        <h3>🎒 我的口袋表达本</h3>
+        <p>随时收藏面试金句、公文模板与工程术语，考前/面试前一键带走</p>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="togglePhrasebook()">✕</button>
+    </div>
+    <div class="pb-body" id="pbBody"></div>
+    <div class="pb-footer">
+      <button class="btn btn-gold btn-sm" style="flex:1" onclick="copyAllPhrasebook()">📋 一键复制全部收藏</button>
+      <button class="btn btn-outline btn-sm" onclick="clearPhrasebook()">清空</button>
+    </div>
+  </aside>
+
+  <!-- Floating Audio Status Bar (appears when playing audio) -->
+  <div class="audio-toast hidden" id="audioToast">
+    <div class="eq-bars" aria-hidden="true">
+      <span></span><span></span><span></span><span></span>
+    </div>
+    <img id="toastAvatar" src="assets/images/char-li-wei.jpg" alt="" />
+    <div class="toast-info">
+      <div class="toast-speaker" id="toastSpeaker">Li Wei · UK Neural Voice</div>
+      <div class="toast-line" id="toastLine">Playing...</div>
+    </div>
+    <button class="toast-stop" onclick="stopAllAudio()">■ 停止</button>
+  </div>
+
+  <footer class="app-footer">
+    <div class="footer-inner">
+      <p>海外工程师项目 · 面向理工科大二本科生 · 涵盖《海外工程英语》第 1–3 章实景互动内容</p>
+      <p class="disclaimer">免责声明：本平台涉及的工程项目数据、公司实体、金额及人物姓名均为教学目的虚构或改编，仅供英语学习与教学场景使用。</p>
+    </div>
+  </footer>
+
+  <script src="data/course-data.js"></script>
+  <script src="auth-analytics.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

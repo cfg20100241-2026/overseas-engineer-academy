@@ -1,0 +1,2142 @@
+// Overseas Engineer Academy — Interactive 3-Chapter Web Application
+// Supports authentic UK & US Neural MP3 voices, visual-novel dialogue theaters, and hands-on STEM exercises
+
+const STATE = {
+  view: "home",
+  accent: "uk", // "uk" | "us"
+  speed: 1.0,
+  hideCn: false,
+  selectedMapNode: "beijing", // "beijing" | "jeddah" | "riyadh" | "jakarta"
+  litOverrides: {}, // allows demo/manual lighting of chapters on the map
+  tourTimer: null,
+  ch1Step: 0,
+  ch2Step: 0,
+  ch3Step: 0,
+  // Interactive progress tracking
+  playedLines: new Set(),
+  ch1Order: [],
+  ch1OrderDone: false,
+  ch1ABDone: {},
+  ch1Verb: "Design",
+  ch1SavedBullets: [
+    "Led a 5-person cross-disciplinary team through full-cycle design of a 500 kW rooftop PV system, delivering 2 weeks ahead of schedule."
+  ],
+  ch1JuryDone: {},
+  ch1CLOrder: [],
+  ch1CLMatches: {},
+  ch1CLSelectedFn: null,
+  ch1RewriteDone: false,
+  ch1Dilemmas: {},
+  ch1CultureDone: {},
+  ch2LetterSec: "sec1",
+  ch2ClauseMatches: {},
+  ch2ClauseSelectedFn: null,
+  ch2EmailDone: false,
+  ch2Quiz: {},
+  ch3LOIChoices: { opening: 1, scope: 1, commitment: 1, action: 1 },
+  ch3Etiquette: {},
+  // Audio & student-centered learning features
+  rolePlayScenes: {}, // { sceneId: boolean }
+  revealedLines: {},  // { lineId: boolean }
+  speechResults: {},  // { lineId: { text, hits, total } }
+  recordingLineId: null,
+  recognition: null,
+  phrasebook: [],     // [{ id, en, cn, tag }]
+  currentAudio: null,
+  autoPlaySceneId: null,
+  autoPlayIdx: -1,
+  activeLineId: null,
+  activeSpeakerId: null
+};
+
+const STORAGE_KEY = "sinopower_overseas_engineer_v2";
+
+function getStorageKey() {
+  const uid = (window.AUTH_STATE && AUTH_STATE.user) ? `${AUTH_STATE.user.role}_${AUTH_STATE.user.id}` : "guest";
+  return `${STORAGE_KEY}_${uid}`;
+}
+
+function saveState() {
+  try {
+    const payload = {
+      accent: STATE.accent,
+      litOverrides: STATE.litOverrides,
+      playedLines: Array.from(STATE.playedLines),
+      ch1Order: STATE.ch1Order,
+      ch1OrderDone: STATE.ch1OrderDone,
+      ch1ABDone: STATE.ch1ABDone,
+      ch1SavedBullets: STATE.ch1SavedBullets,
+      ch1JuryDone: STATE.ch1JuryDone,
+      ch1CLOrder: STATE.ch1CLOrder,
+      ch1CLMatches: STATE.ch1CLMatches,
+      ch1RewriteDone: STATE.ch1RewriteDone,
+      ch1Dilemmas: STATE.ch1Dilemmas,
+      ch1CultureDone: STATE.ch1CultureDone,
+      ch2ClauseMatches: STATE.ch2ClauseMatches,
+      ch2EmailDone: STATE.ch2EmailDone,
+      ch2Quiz: STATE.ch2Quiz,
+      ch3LOIChoices: STATE.ch3LOIChoices,
+      ch3Etiquette: STATE.ch3Etiquette,
+      phrasebook: STATE.phrasebook
+    };
+    localStorage.setItem(getStorageKey(), JSON.stringify(payload));
+  } catch (_) {}
+}
+
+function resetInMemoryProgress() {
+  STATE.litOverrides = {};
+  STATE.playedLines = new Set();
+  STATE.ch1Order = [];
+  STATE.ch1OrderDone = false;
+  STATE.ch1ABDone = {};
+  STATE.ch1SavedBullets = ["Led a 5-person cross-disciplinary team through full-cycle design of a 500 kW rooftop PV system, delivering 2 weeks ahead of schedule."];
+  STATE.ch1JuryDone = {};
+  STATE.ch1CLOrder = [];
+  STATE.ch1CLMatches = {};
+  STATE.ch1RewriteDone = false;
+  STATE.ch1Dilemmas = {};
+  STATE.ch1CultureDone = {};
+  STATE.ch2ClauseMatches = {};
+  STATE.ch2EmailDone = false;
+  STATE.ch2Quiz = {};
+  STATE.ch3LOIChoices = { opening: 1, scope: 1, commitment: 1, action: 1 };
+  STATE.ch3Etiquette = {};
+  STATE.phrasebook = [];
+}
+
+function loadStateForUser() {
+  resetInMemoryProgress();
+  loadState();
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(getStorageKey());
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (data.accent) STATE.accent = data.accent;
+    if (data.litOverrides) STATE.litOverrides = data.litOverrides;
+    if (Array.isArray(data.playedLines)) STATE.playedLines = new Set(data.playedLines);
+    if (Array.isArray(data.ch1Order)) STATE.ch1Order = data.ch1Order;
+    if (data.ch1OrderDone) STATE.ch1OrderDone = data.ch1OrderDone;
+    if (data.ch1ABDone) STATE.ch1ABDone = data.ch1ABDone;
+    if (Array.isArray(data.ch1SavedBullets) && data.ch1SavedBullets.length) STATE.ch1SavedBullets = data.ch1SavedBullets;
+    if (data.ch1JuryDone) STATE.ch1JuryDone = data.ch1JuryDone;
+    if (Array.isArray(data.ch1CLOrder)) STATE.ch1CLOrder = data.ch1CLOrder;
+    if (data.ch1CLMatches) STATE.ch1CLMatches = data.ch1CLMatches;
+    if (data.ch1RewriteDone) STATE.ch1RewriteDone = data.ch1RewriteDone;
+    if (data.ch1Dilemmas) STATE.ch1Dilemmas = data.ch1Dilemmas;
+    if (data.ch1CultureDone) STATE.ch1CultureDone = data.ch1CultureDone;
+    if (data.ch2ClauseMatches) STATE.ch2ClauseMatches = data.ch2ClauseMatches;
+    if (data.ch2EmailDone) STATE.ch2EmailDone = data.ch2EmailDone;
+    if (data.ch2Quiz) STATE.ch2Quiz = data.ch2Quiz;
+    if (data.ch3LOIChoices) STATE.ch3LOIChoices = data.ch3LOIChoices;
+    if (data.ch3Etiquette) STATE.ch3Etiquette = data.ch3Etiquette;
+    if (Array.isArray(data.phrasebook)) STATE.phrasebook = data.phrasebook;
+  } catch (_) {}
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById("studentToast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add("hidden"), 3200);
+}
+
+function copyText(text, label = "内容") {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast(`✅ 已复制${label}到剪贴板，可直接粘贴到简历/邮件！`));
+  } else {
+    showToast(`✅ ${label}已准备好，可手动复制`);
+  }
+}
+
+// Inline Engineering Term Glossary (Hover / Click for instant Chinese gloss)
+const INLINE_GLOSSARY = {
+  "PVsyst": "PVsyst：行业标准光伏发电系统仿真软件",
+  "bifacial": "双面发电组件：正反两面均可吸收太阳光与地面反射光",
+  "mono-PERC": "单晶 PERC 钝化发射极背面电池技术",
+  "MPPT": "MPPT：最大功率点跟踪，提升逆变器发电效率",
+  "PR": "PR (Performance Ratio)：光伏电站性能比，衡量实际与理论发电比值",
+  "Temperature derating": "温度降额：沙漠高温导致光伏电池输出功率下降",
+  "Soiling": "积灰损耗：沙尘覆盖光伏板造成的发电损失",
+  "EPC": "EPC：设计-采购-施工总承包模式",
+  "HSE": "HSE：健康、安全与环境管理体系（海外工程绝对红线）",
+  "Iqama": "Iqama：沙特阿拉伯合法居留许可卡（抵沙 90 天内办理）",
+  "Ramadan": "斋月：伊斯兰教神圣月份，工作时间缩短，须尊重当地习俗",
+  "PPA": "PPA (Power Purchase Agreement)：长期购电协议（如 25 年）",
+  "vertical integration": "垂直整合：自产组件、支架、逆变器的全产业链优势",
+  "tariff": "上网电价（电力工程语境指电价，非海关关税！）",
+  "NREP": "NREP：沙特国家可再生能源计划",
+  "Inshallah": "Inshallah：阿拉伯语“如真主意愿”，中东商务高频礼貌用语",
+  "As-salamu alaykum": "As-salamu alaykum：阿拉伯语“祝您平安”（正式问候）",
+  "Ma'a as-salamah": "Ma'a as-salamah：阿拉伯语“祝一路平安”（礼貌道别）"
+};
+
+function highlightEngineeringTerms(text) {
+  let out = text;
+  Object.keys(INLINE_GLOSSARY).forEach(term => {
+    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const rx = new RegExp(`\\b(${escaped})\\b`, "i");
+    const gloss = INLINE_GLOSSARY[term].replace(/'/g, "\\'");
+    out = out.replace(rx, `<span class="term-hl" title="${INLINE_GLOSSARY[term]}" onclick="event.stopPropagation(); showToast('💡 ${gloss}')">$1</span>`);
+  });
+  return out;
+}
+
+function extractKeywords(text) {
+  const stop = new Set(["the","and","for","with","that","this","from","your","have","will","about","into","their","they","them","would","could","should","what","when","where","which","there","here","been","were","also","more","than","very","just","only","some","most","such","make","like","need","want","know","well","good","thank","please","morning","afternoon"]);
+  const words = (text.match(/[A-Za-z0-9%-]{4,}/g) || []).filter(w => !stop.has(w.toLowerCase()));
+  const unique = [];
+  for (const w of words) {
+    const lw = w.toLowerCase();
+    if (!unique.some(u => u.toLowerCase() === lw)) unique.push(w);
+    if (unique.length >= 4) break;
+  }
+  return unique;
+}
+
+// ============================================================
+// POCKET PHRASEBOOK (Student Reusable Cheat Sheet)
+// ============================================================
+function updatePhrasebookBadge() {
+  const b = document.getElementById("pbCountBadge");
+  if (b) b.textContent = STATE.phrasebook.length;
+}
+
+function togglePhrasebook() {
+  const drawer = document.getElementById("pbDrawer");
+  const backdrop = document.getElementById("pbBackdrop");
+  const isOpen = !drawer.classList.contains("hidden");
+  drawer.classList.toggle("hidden", isOpen);
+  backdrop.classList.toggle("hidden", isOpen);
+  if (!isOpen) renderPhrasebookBody();
+}
+
+function toggleStarPhrase(id, en, cn, tag) {
+  const idx = STATE.phrasebook.findIndex(x => x.id === id);
+  if (idx !== -1) {
+    STATE.phrasebook.splice(idx, 1);
+    showToast("已从口袋表达本移除");
+  } else {
+    STATE.phrasebook.push({ id, en, cn, tag });
+    showToast("⭐ 已收藏到右上角【口袋本】，考前/面试前可一键复制！");
+  }
+  saveState();
+  updatePhrasebookBadge();
+  renderApp();
+}
+
+function renderPhrasebookBody() {
+  const body = document.getElementById("pbBody");
+  if (!body) return;
+  if (!STATE.phrasebook.length) {
+    body.innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:40px 10px;font-size:13px">口袋本还是空的~<br/>在对话剧场或词汇卡里点击 <strong>⭐ 收藏</strong>，就能把最地道、最好用的工程英语装进这里！</div>`;
+    return;
+  }
+  body.innerHTML = STATE.phrasebook.map(item => `
+    <div class="pb-item">
+      <div style="font-size:11px;color:var(--gold-bright);margin-bottom:4px">${item.tag}</div>
+      <div class="pb-item-en">${item.en}</div>
+      <div class="pb-item-cn">${item.cn}</div>
+      <div style="display:flex;gap:8px">
+        <button class="play-line-btn" onclick="playAudioItem('${item.id}', 'li_wei', '${item.en.replace(/'/g, "\\'")}', null)">🔊 朗读</button>
+        <button class="star-btn" onclick="copyText('${item.en.replace(/'/g, "\\'")}', '该英文句式')">📋 复制</button>
+        <button class="star-btn" onclick="toggleStarPhrase('${item.id}','','',''); renderPhrasebookBody()">移除</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function copyAllPhrasebook() {
+  if (!STATE.phrasebook.length) {
+    showToast("口袋本还没有收藏句子哦！");
+    return;
+  }
+  const text = STATE.phrasebook.map((x, i) => `${i + 1}. [${x.tag}] ${x.en}\n   ${x.cn}`).join("\n\n");
+  copyText(text, `全部 ${STATE.phrasebook.length} 条收藏句式`);
+}
+
+function clearPhrasebook() {
+  STATE.phrasebook = [];
+  saveState();
+  updatePhrasebookBadge();
+  renderPhrasebookBody();
+  showToast("已清空口袋表达本");
+}
+
+// ============================================================
+// ROLE-PLAY SPEAKING COACH (Web Speech API + Keyword Check)
+// ============================================================
+function toggleRolePlay(sceneId) {
+  stopAllAudio();
+  STATE.rolePlayScenes[sceneId] = !STATE.rolePlayScenes[sceneId];
+  const on = STATE.rolePlayScenes[sceneId];
+  const protagonist = sceneId.startsWith("ch3_") ? "张伟 (Zhang Wei)" : "李伟 (Li Wei)";
+  showToast(on ? `🎤 已进入角色扮演模式！轮到 ${protagonist} 时请尝试自己开口说英语~` : "已切回普通精听剧场模式");
+  renderApp();
+}
+
+function toggleRevealLine(lineId) {
+  STATE.revealedLines[lineId] = !STATE.revealedLines[lineId];
+  renderApp();
+}
+
+function startSpeakingPractice(lineId, targetText) {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    showToast("当前浏览器不支持网页麦克风识别，建议使用 Edge/Chrome，或直接默读后点【听示范对比】！");
+    return;
+  }
+  if (STATE.recognition) {
+    try { STATE.recognition.stop(); } catch (_) {}
+  }
+  const rec = new SpeechRec();
+  rec.lang = STATE.accent === "uk" ? "en-GB" : "en-US";
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  STATE.recordingLineId = lineId;
+  STATE.recognition = rec;
+  renderApp();
+  showToast("🎙️ 正在聆听你的英语表达... 说完停顿 1 秒自动评分");
+
+  rec.onresult = (e) => {
+    const spoken = e.results[0][0].transcript || "";
+    const kws = extractKeywords(targetText);
+    const hits = kws.filter(k => spoken.toLowerCase().includes(k.toLowerCase().replace(/[^a-z0-9]/g, "")));
+    STATE.speechResults[lineId] = { text: spoken, hits, total: kws.length };
+    STATE.recordingLineId = null;
+    STATE.playedLines.add(lineId);
+    saveState();
+    showToast(`👏 识别完成！命中 ${hits.length}/${kws.length} 个核心工程关键词`);
+    renderApp();
+  };
+
+  rec.onerror = () => {
+    STATE.recordingLineId = null;
+    showToast("未检测到麦克风输入，请检查权限或直接点击【听示范对比】跟读~");
+    renderApp();
+  };
+
+  rec.onend = () => {
+    STATE.recordingLineId = null;
+  };
+
+  rec.start();
+}
+
+// ============================================================
+// NEURAL AUDIO ENGINE (Pre-generated Edge Neural MP3 UK & US)
+// ============================================================
+function setAccent(accent) {
+  STATE.accent = accent;
+  saveState();
+  document.getElementById("btnAccentUK").classList.toggle("active", accent === "uk");
+  document.getElementById("btnAccentUS").classList.toggle("active", accent === "us");
+  // Update any inline accent indicators
+  document.querySelectorAll(".accent-label-sync").forEach(el => {
+    el.textContent = accent === "uk" ? "🇬🇧 英音 UK" : "🇺🇸 美音 US";
+  });
+}
+
+function setSpeed(val) {
+  STATE.speed = parseFloat(val) || 1.0;
+  if (STATE.currentAudio) STATE.currentAudio.playbackRate = STATE.speed;
+}
+
+function toggleSubtitles() {
+  STATE.hideCn = !STATE.hideCn;
+  document.querySelectorAll(".dialogue-feed").forEach(el => {
+    el.classList.toggle("hide-cn", STATE.hideCn);
+  });
+  const btn = document.getElementById("btnSubToggle");
+  if (btn) btn.textContent = STATE.hideCn ? "显示中文辅助" : "纯英沉浸模式";
+}
+
+function stopAllAudio() {
+  if (STATE.currentAudio) {
+    STATE.currentAudio.pause();
+    STATE.currentAudio.currentTime = 0;
+    STATE.currentAudio = null;
+  }
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  STATE.autoPlaySceneId = null;
+  STATE.autoPlayIdx = -1;
+  STATE.activeLineId = null;
+  document.getElementById("audioToast").classList.add("hidden");
+  document.querySelectorAll(".dialogue-line.active-playing").forEach(el => el.classList.remove("active-playing"));
+  document.querySelectorAll(".stage-spotlight.speaking").forEach(el => el.classList.remove("speaking"));
+  document.querySelectorAll(".btn-autoplay").forEach(btn => {
+    btn.textContent = "▶ 自动播放整场对话";
+  });
+}
+
+function playAudioItem(itemId, speakerId, fallbackText, onEndedCallback) {
+  if (STATE.currentAudio) {
+    STATE.currentAudio.pause();
+    STATE.currentAudio = null;
+  }
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+
+  const accent = STATE.accent;
+  const audioUrl = `assets/audio/${accent}/${itemId}.mp3`;
+  const charInfo = COURSE_DATA.characters[speakerId] || COURSE_DATA.characters.li_wei;
+
+  // Update floating toast
+  const toast = document.getElementById("audioToast");
+  toast.classList.remove("hidden");
+  document.getElementById("toastAvatar").src = charInfo.avatar;
+  document.getElementById("toastSpeaker").textContent = `${charInfo.name} (${charInfo.cnName}) · ${accent === "uk" ? "🇬🇧 英音" : "🇺🇸 美音"}`;
+  document.getElementById("toastLine").textContent = fallbackText;
+
+  // Highlight active line & update stage portrait
+  STATE.activeLineId = itemId;
+  STATE.playedLines.add(itemId);
+  updateProgressChip();
+
+  document.querySelectorAll(".dialogue-line").forEach(el => {
+    el.classList.toggle("active-playing", el.dataset.lineId === itemId);
+  });
+
+  const activeEl = document.querySelector(`.dialogue-line[data-line-id="${itemId}"]`);
+  if (activeEl) {
+    activeEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const theater = activeEl.closest(".theater-wrap");
+    if (theater) {
+      const portrait = theater.querySelector(".stage-portrait");
+      const spotlight = theater.querySelector(".stage-spotlight");
+      if (portrait) portrait.src = charInfo.avatar;
+      if (spotlight) spotlight.classList.add("speaking");
+    }
+  }
+
+  const audio = new Audio(audioUrl);
+  audio.playbackRate = STATE.speed;
+  STATE.currentAudio = audio;
+
+  audio.onended = () => {
+    document.querySelectorAll(".stage-spotlight.speaking").forEach(el => el.classList.remove("speaking"));
+    if (onEndedCallback) {
+      onEndedCallback();
+    } else {
+      document.getElementById("audioToast").classList.add("hidden");
+      document.querySelectorAll(".dialogue-line.active-playing").forEach(el => el.classList.remove("active-playing"));
+    }
+  };
+
+  audio.onerror = () => {
+    // Graceful fallback to Web Speech API only if MP3 is missing
+    if (window.speechSynthesis) {
+      const u = new SpeechSynthesisUtterance(fallbackText);
+      u.lang = accent === "uk" ? "en-GB" : "en-US";
+      u.rate = STATE.speed;
+      u.onend = () => {
+        if (onEndedCallback) onEndedCallback();
+        else document.getElementById("audioToast").classList.add("hidden");
+      };
+      window.speechSynthesis.speak(u);
+    }
+  };
+
+  audio.play().catch(() => {});
+}
+
+function toggleAutoPlayScene(sceneId) {
+  if (STATE.autoPlaySceneId === sceneId) {
+    stopAllAudio();
+    return;
+  }
+  stopAllAudio();
+  const scene = COURSE_DATA.dialogues[sceneId];
+  if (!scene) return;
+  STATE.autoPlaySceneId = sceneId;
+  STATE.autoPlayIdx = 0;
+  const btn = document.getElementById(`autoplay-${sceneId}`);
+  if (btn) btn.textContent = "⏸ 暂停自动播放";
+
+  function playNext() {
+    if (STATE.autoPlaySceneId !== sceneId) return;
+    if (STATE.autoPlayIdx >= scene.lines.length) {
+      stopAllAudio();
+      return;
+    }
+    const line = scene.lines[STATE.autoPlayIdx];
+    STATE.autoPlayIdx += 1;
+    playAudioItem(line.id, line.speaker, line.text, () => {
+      if (STATE.autoPlaySceneId === sceneId) {
+        setTimeout(playNext, 350);
+      }
+    });
+  }
+  playNext();
+}
+
+function playSingleDialogueLine(sceneId, idx) {
+  stopAllAudio();
+  const line = COURSE_DATA.dialogues[sceneId].lines[idx];
+  playAudioItem(line.id, line.speaker, line.text, null);
+}
+
+// ============================================================
+// SCORING & PROGRESS CALCULATION
+// ============================================================
+function computeScores() {
+  const c1Resume =
+    (STATE.ch1OrderDone ? 25 : Math.min(20, STATE.ch1Order.length * 3)) +
+    Object.values(STATE.ch1ABDone).filter(Boolean).length * 10 +
+    Math.min(15, STATE.ch1SavedBullets.length * 5) +
+    Object.values(STATE.ch1JuryDone).filter(Boolean).length * 4;
+
+  const c1Letter =
+    (STATE.ch1CLOrder.length === 5 ? 30 : STATE.ch1CLOrder.length * 5) +
+    Object.keys(STATE.ch1CLMatches).length * 10 +
+    (STATE.ch1RewriteDone ? 20 : 0);
+
+  const c2Docs =
+    Object.keys(STATE.ch2ClauseMatches).length * 15 +
+    (STATE.ch2EmailDone ? 40 : 0);
+
+  const c3LOI =
+    (STATE.ch3LOIChoices.opening === 0 ? 25 : 0) +
+    (STATE.ch3LOIChoices.scope === 0 ? 25 : 0) +
+    (STATE.ch3LOIChoices.commitment === 0 ? 25 : 0) +
+    (STATE.ch3LOIChoices.action === 0 ? 25 : 0);
+
+  const listening = Math.min(100, Math.round((STATE.playedLines.size / 18) * 100));
+
+  const crossCultural = Math.min(
+    100,
+    Object.values(STATE.ch1CultureDone).filter(Boolean).length * 15 +
+    Object.values(STATE.ch2Quiz).filter(Boolean).length * 12 +
+    Object.values(STATE.ch3Etiquette).filter(Boolean).length * 12
+  );
+
+  const crisis = Math.min(
+    100,
+    Object.values(STATE.ch1Dilemmas).reduce((a, b) => a + b, 0) / 2
+  );
+
+  const docsTotal = Math.min(100, Math.round((Math.min(100, c1Resume) + Math.min(100, c1Letter) + Math.min(100, c2Docs)) / 3));
+  const overall = Math.round((docsTotal + c3LOI + listening + crossCultural + crisis) / 5);
+
+  return {
+    docsTotal,
+    c3LOI,
+    listening,
+    crossCultural,
+    crisis: Math.round(crisis),
+    vocabAndFluency: Math.min(100, Math.round(listening * 0.7 + docsTotal * 0.3)),
+    overall
+  };
+}
+
+function updateProgressChip() {
+  const s = computeScores();
+  const el = document.getElementById("topProgressText");
+  if (el) el.textContent = `综合进度 ${s.overall}%`;
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function navigateTo(view) {
+  stopAllAudio();
+  STATE.view = view;
+  document.querySelectorAll(".nav-pill").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.view === view);
+  });
+  renderApp();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function renderApp() {
+  const root = document.getElementById("appRoot");
+  if (STATE.view === "home") root.innerHTML = renderHome();
+  else if (STATE.view === "ch1") root.innerHTML = renderChapter1();
+  else if (STATE.view === "ch2") root.innerHTML = renderChapter2();
+  else if (STATE.view === "ch3") root.innerHTML = renderChapter3();
+  else if (STATE.view === "report") root.innerHTML = renderReport();
+  else if (STATE.view === "admin" && typeof window.renderAdminView === "function") root.innerHTML = window.renderAdminView();
+  updateProgressChip();
+  updatePhrasebookBadge();
+  saveState();
+}
+
+// ============================================================
+// REUSABLE COMPONENTS: DIALOGUE THEATER & VOCAB DECK
+// ============================================================
+function renderDialogueTheater(sceneId) {
+  const scene = COURSE_DATA.dialogues[sceneId];
+  const firstChar = COURSE_DATA.characters[scene.participants[0]];
+  const isRolePlay = !!STATE.rolePlayScenes[sceneId];
+  const studentRole = sceneId.startsWith("ch3_") ? "zhang_wei" : "li_wei";
+  const studentRoleName = studentRole === "zhang_wei" ? "张伟 (中东 BD 总监)" : "李伟 (海外工程师)";
+
+  const castHtml = scene.participants.map(pid => {
+    const c = COURSE_DATA.characters[pid];
+    return `<span class="cast-pill"><img src="${c.avatar}" alt="${c.name}" />${c.name} · ${c.cnName}</span>`;
+  }).join("");
+
+  const linesHtml = scene.lines.map((line, idx) => {
+    const c = COURSE_DATA.characters[line.speaker];
+    const isMyTurn = isRolePlay && line.speaker === studentRole;
+    const isRevealed = !!STATE.revealedLines[line.id];
+    const isStarred = STATE.phrasebook.some(x => x.id === line.id);
+    const kws = extractKeywords(line.text);
+    const sr = STATE.speechResults[line.id];
+    const isRec = STATE.recordingLineId === line.id;
+    const safeText = line.text.replace(/'/g, "\\'");
+    const safeCn = line.cn.replace(/'/g, "\\'");
+
+    return `
+      <div class="dialogue-line" data-line-id="${line.id}" onclick="${isMyTurn ? "" : `playSingleDialogueLine('${sceneId}', ${idx})`}">
+        <img class="line-avatar" src="${c.avatar}" alt="${c.name}" />
+        <div class="line-body">
+          <div class="line-header">
+            <div>
+              <span class="line-name" style="color:${c.accentColor}">${c.name} (${c.cnName})${isMyTurn ? " · 轮到你开口！" : ""}</span>
+              <span class="line-step">${line.step}</span>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <button class="star-btn ${isStarred ? "starred" : ""}" type="button" onclick="event.stopPropagation(); toggleStarPhrase('${line.id}', '${safeText}', '${safeCn}', '${scene.cnTitle}')">${isStarred ? "★ 已收藏" : "☆ 收藏"}</button>
+              <button class="play-line-btn" type="button" onclick="event.stopPropagation(); playSingleDialogueLine('${sceneId}', ${idx})">🔊 ${isMyTurn ? "听示范" : "朗读"}</button>
+            </div>
+          </div>
+
+          ${isMyTurn ? `
+            <div class="user-turn-card" onclick="event.stopPropagation()">
+              <div style="font-size:12px;color:var(--cyan);font-weight:700">🎯 你的中文表达意图：${line.cn}</div>
+              <div class="kw-chips">
+                ${kws.map(k => {
+                  const hit = sr && sr.hits.includes(k);
+                  return `<span class="kw-chip ${hit ? "hit" : ""}">${hit ? "✓ " : ""}${k}</span>`;
+                }).join("")}
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn btn-cyan btn-sm" type="button" onclick="startSpeakingPractice('${line.id}', '${safeText}')">${isRec ? "🎙️ 正在聆听..." : "🎤 开口说英语 (实时测关键词)"}</button>
+                <button class="btn btn-outline btn-sm" type="button" onclick="toggleRevealLine('${line.id}')">${isRevealed ? "🙈 隐藏原句" : "👁️ 偷看地道原句"}</button>
+              </div>
+              ${sr ? `<div class="speech-transcript"><strong>你的口语识别：</strong>"${sr.text}" <span style="color:var(--emerald);font-weight:700">（命中 ${sr.hits.length}/${sr.total} 关键词）</span></div>` : ""}
+              ${isRevealed ? `<div class="line-en" style="margin-top:8px">${highlightEngineeringTerms(line.text)}</div>` : ""}
+            </div>
+          ` : `
+            <div class="line-en">${highlightEngineeringTerms(line.text)}</div>
+            <div class="line-cn">${line.cn}</div>
+          `}
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  return `
+    <div class="theater-wrap">
+      <div class="theater-stage">
+        <img class="theater-stage-bg" src="${scene.banner}" alt="${scene.title}" />
+        <div class="theater-stage-scrim"></div>
+        <div class="theater-stage-content">
+          <div class="stage-spotlight">
+            <img class="stage-portrait" src="${firstChar.avatar}" alt="${firstChar.name}" />
+          </div>
+          <div class="stage-info">
+            <div class="eyebrow">IMMERSIVE AUDIO THEATER · 真人神经双音剧场</div>
+            <h3>${scene.cnTitle}</h3>
+            <div class="stage-loc">📍 ${scene.location}</div>
+            <p class="stage-summary">${scene.summary}</p>
+            <div class="stage-cast">${castHtml}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="roleplay-banner">
+        <div>
+          <strong>🎭 专为学生设计的“开口练”模式：</strong>
+          <span style="color:var(--text-muted)">开启后将隐藏 <strong>${studentRoleName}</strong> 的台词，给出英文关键词提示，帮你从“只听不说”进阶到“敢开口表达”！</span>
+        </div>
+        <button class="btn ${isRolePlay ? "btn-cyan" : "btn-outline"} btn-sm" onclick="toggleRolePlay('${sceneId}')">
+          ${isRolePlay ? "✓ 角色扮演中（点此退出）" : `🎤 我来演 ${studentRoleName.split(" ")[0]}`}
+        </button>
+      </div>
+
+      <div class="theater-toolbar">
+        <div class="toolbar-left">
+          <button class="btn btn-gold btn-sm btn-autoplay" id="autoplay-${sceneId}" onclick="toggleAutoPlayScene('${sceneId}')">▶ 自动播放整场对话</button>
+          <button class="btn btn-outline btn-sm" onclick="stopAllAudio()">■ 停止</button>
+          <span class="meta-tag accent-label-sync">${STATE.accent === "uk" ? "🇬🇧 英音 UK" : "🇺🇸 美音 US"}</span>
+        </div>
+        <div class="toolbar-right">
+          <label style="font-size:12px;color:var(--text-muted)">语速:</label>
+          <select class="speed-select" onchange="setSpeed(this.value)">
+            <option value="0.85" ${STATE.speed === 0.85 ? "selected" : ""}>0.85x 慢速精听</option>
+            <option value="1" ${STATE.speed === 1 ? "selected" : ""}>1.0x 原速地道</option>
+            <option value="1.15" ${STATE.speed === 1.15 ? "selected" : ""}>1.15x 职场快节奏</option>
+          </select>
+          <button class="btn btn-outline btn-sm" id="btnSubToggle" onclick="toggleSubtitles()">${STATE.hideCn ? "显示中文辅助" : "纯英沉浸模式"}</button>
+        </div>
+      </div>
+
+      <div class="dialogue-feed ${STATE.hideCn ? "hide-cn" : ""}">
+        ${linesHtml}
+      </div>
+
+      <div class="takeaways-box">
+        <strong>💡 本场核心要点与表达策略（提示：点击台词中带黄色下划线的工程术语可立即查看中文释义）：</strong>
+        <ul>${scene.keyTakeaways.map(t => `<li>${t}</li>`).join("")}</ul>
+      </div>
+    </div>
+  `;
+}
+
+function renderVocabDeck(vocabList) {
+  return `
+    <div class="vocab-grid">
+      ${vocabList.map(v => `
+        <div class="vocab-card">
+          <div class="vocab-top">
+            <span class="vocab-en">${v.en}</span>
+            <button class="play-line-btn" onclick="playAudioItem('${v.id}', 'ms_chen', '${v.en.replace(/'/g, "\\'")}', null)">🔊 听发音</button>
+          </div>
+          <div class="vocab-cn">${v.cn}</div>
+          <div class="vocab-note">${v.note}</div>
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+// ============================================================
+// GLOBAL EXPEDITION MAP DATA & CHAPTER PROGRESS
+// ============================================================
+const MAP_STATIONS = [
+  {
+    id: "beijing",
+    stageNum: "01",
+    chapterView: "ch1",
+    chapterTab: null,
+    country: "中国 · 北京",
+    cityEn: "Beijing HQ, China",
+    coords: "39.9°N, 116.4°E",
+    x: 615,
+    y: 138,
+    envChips: ["🏢 SinoPower 总部", "🌤️ 18°C · 校园招聘季", "🎯 第 1 章：求职闯关"],
+    title: "第一站：北京总部 · 校园求职与海外终面",
+    desc: "从中国出发！在 SinoPower 北京总部打磨一页纸英文工程简历、锻造求职信，闯过三对一技术面试与王总监海外终面，拿到通往中东的入场券。",
+    sceneImg: "assets/images/scene-beijing-hq.jpg",
+    guideId: "ms_chen",
+    guideQuote: "“欢迎来到 SinoPower 北京总部！先用量化数据证明你的工程实力，我们送你飞往沙特！”",
+    ctaLabel: "进入第 1 章 · 北京总部闯关 →"
+  },
+  {
+    id: "jeddah",
+    stageNum: "02",
+    chapterView: "ch2",
+    chapterTab: null,
+    country: "沙特 · 吉达 / 麦加省",
+    cityEn: "Gulf Horizon Solar Park (2.6 GW)",
+    coords: "21.5°N, 39.2°E",
+    x: 192,
+    y: 236,
+    envChips: ["☀️ 50°C 沙漠酷热", "⚡ 2.6 GW 单体光伏", "🎯 第 2 章：入职出征"],
+    title: "第二站：飞越丝路 · 驻扎沙特 2.6 GW 沙漠营地",
+    desc: "跨越 7,000 公里西进红海之滨！完成国内/海外双轨入职、签收《海外派遣确认函》，在刘文军导师带领下适应周日至周四工作制、斋月作息与沙漠营地生活。",
+    sceneImg: "assets/images/scene-solar-park.jpg",
+    guideId: "mr_liu",
+    guideQuote: "“抵达吉达东南 80 公里沙漠营地！记住：技术是底气，跨文化适应力和韧性决定你走多远。”",
+    ctaLabel: "飞往第 2 章 · 入职与沙特营地 →"
+  },
+  {
+    id: "riyadh",
+    stageNum: "03",
+    chapterView: "ch3",
+    chapterStep: 3,
+    country: "沙特 · 利雅得 KAFD",
+    cityEn: "GHEDC Headquarters, Riyadh",
+    coords: "24.7°N, 46.7°E",
+    x: 244,
+    y: 214,
+    envChips: ["☕ 阿拉伯咖啡与椰枣", "🤝 2030 愿景谈判", "🎯 第 3 章：商务初访"],
+    title: "第三站：利雅得金融区 · GHEDC 高层礼节性拜访",
+    desc: "走进阿卜杜拉国王金融区 (KAFD)！用右手接过传统阿拉伯咖啡破冰，以“垂直整合 + 4 GW 沙漠经验 + 沙特本地组件厂”赢得业主方信任并敲定 LOI。",
+    sceneImg: "assets/images/scene-riyadh-office.jpg",
+    guideId: "mr_al_rashid",
+    guideQuote: "“As-salamu alaykum! 我们寻找的不是建完就走的承包商，而是共建 2030 愿景的长期伙伴。”",
+    ctaLabel: "进入第 3 章 · 利雅得高层会晤 →"
+  },
+  {
+    id: "jakarta",
+    stageNum: "04",
+    chapterView: "ch3",
+    chapterStep: 2,
+    country: "印尼 · 雅加达—西爪哇",
+    cityEn: "Terra Arc High-Speed Corridor",
+    coords: "6.2°S, 106.8°E",
+    x: 576,
+    y: 356,
+    envChips: ["🚄 350 km/h 高铁走廊", "🌋 火山软土地质", "🎯 第 3 章：印尼 LOI 实战"],
+    title: "第四站：南下东南亚 · 印尼高铁 LOI 与国家指南",
+    desc: "从沙漠光伏拓展至海上丝路高铁工程！为 PT TARI 组装专业高管级合作意向函 (LOI)，掌握印尼 Rukun 和谐文化、Bapak/Ibu 敬语与 KITAS 签证合规。",
+    sceneImg: "assets/images/scene-indonesia-rail.jpg",
+    guideId: "zhang_wei",
+    guideQuote: "“Selamat pagi! 从中东光伏到印尼高铁，真正成熟的海外工程师能在不同文明间游刃有余。”",
+    ctaLabel: "进入第 3 章 · 印尼高铁 LOI 工坊 →"
+  }
+];
+
+function getStationProgress(stationId) {
+  const ch1DoneCount =
+    (STATE.ch1OrderDone ? 1 : 0) +
+    Object.values(STATE.ch1ABDone).filter(Boolean).length +
+    Object.values(STATE.ch1JuryDone).filter(Boolean).length +
+    (STATE.ch1RewriteDone ? 1 : 0) +
+    Object.keys(STATE.ch1Dilemmas).length +
+    Array.from(STATE.playedLines).filter(id => id.startsWith("ch1_")).length;
+
+  const ch2DoneCount =
+    Object.keys(STATE.ch2ClauseMatches).length +
+    (STATE.ch2EmailDone ? 1 : 0) +
+    Object.values(STATE.ch2Quiz).filter(Boolean).length +
+    Array.from(STATE.playedLines).filter(id => id.startsWith("ch2_")).length;
+
+  const ch3RiyadhCount =
+    Object.values(STATE.ch3Etiquette).filter(Boolean).length +
+    Array.from(STATE.playedLines).filter(id => id.startsWith("ch3_")).length;
+
+  const ch3IndoCount =
+    Object.values(STATE.ch3LOIChoices).filter(v => v === 0).length;
+
+  let pct = 0;
+  if (stationId === "beijing") pct = Math.min(100, Math.round((ch1DoneCount / 8) * 100));
+  if (stationId === "jeddah") pct = Math.min(100, Math.round((ch2DoneCount / 6) * 100));
+  if (stationId === "riyadh") pct = Math.min(100, Math.round((ch3RiyadhCount / 5) * 100));
+  if (stationId === "jakarta") pct = Math.min(100, Math.round((ch3IndoCount / 4) * 100));
+
+  if (STATE.litOverrides[stationId]) pct = 100;
+  const lit = pct >= 50 || !!STATE.litOverrides[stationId];
+  return { pct, lit };
+}
+
+function selectMapNode(stationId) {
+  if (STATE.tourTimer) {
+    clearInterval(STATE.tourTimer);
+    STATE.tourTimer = null;
+  }
+  STATE.selectedMapNode = stationId;
+  renderApp();
+}
+
+function enterStation(stationId) {
+  const st = MAP_STATIONS.find(x => x.id === stationId);
+  if (!st) return;
+  if (st.chapterView === "ch3" && typeof st.chapterStep === "number") STATE.ch3Step = st.chapterStep;
+  navigateTo(st.chapterView);
+}
+
+function toggleLightStation(stationId) {
+  STATE.litOverrides[stationId] = !STATE.litOverrides[stationId];
+  renderApp();
+}
+
+function playExpeditionTour() {
+  if (STATE.tourTimer) {
+    clearInterval(STATE.tourTimer);
+    STATE.tourTimer = null;
+    renderApp();
+    return;
+  }
+  const order = ["beijing", "jeddah", "riyadh", "jakarta"];
+  let idx = 0;
+  STATE.selectedMapNode = order[0];
+  STATE.litOverrides[order[0]] = true;
+  renderApp();
+
+  STATE.tourTimer = setInterval(() => {
+    idx += 1;
+    if (idx >= order.length) {
+      clearInterval(STATE.tourTimer);
+      STATE.tourTimer = null;
+      renderApp();
+      return;
+    }
+    STATE.selectedMapNode = order[idx];
+    STATE.litOverrides[order[idx]] = true;
+    renderApp();
+  }, 1500);
+}
+
+// ============================================================
+// HOME VIEW (INTERACTIVE EXPEDITION MAP + CHARACTER GALLERY)
+// ============================================================
+function renderHome() {
+  const s = computeScores();
+  const mainChars = ["li_wei", "ms_chen", "dr_zhang", "director_wang", "mr_liu", "mr_al_rashid", "zhang_wei"];
+  const activeStation = MAP_STATIONS.find(st => st.id === STATE.selectedMapNode) || MAP_STATIONS[0];
+  const activeProg = getStationProgress(activeStation.id);
+  const guideChar = COURSE_DATA.characters[activeStation.guideId];
+
+  const pBeijing = getStationProgress("beijing");
+  const pJeddah = getStationProgress("jeddah");
+  const pRiyadh = getStationProgress("riyadh");
+  const pJakarta = getStationProgress("jakarta");
+  const litCount = [pBeijing, pJeddah, pRiyadh, pJakarta].filter(p => p.lit).length;
+
+  return `
+    <section class="expedition-section">
+      <div class="expedition-header">
+        <div>
+          <div class="eyebrow">GLOBAL ENGINEER EXPEDITION MAP · 从中国出发的海外工程师征途</div>
+          <h1>海外工程师全球项目进程地图（已点亮 ${litCount}/4 站）</h1>
+          <p>点击地图上的城市坐标切换实景体验——每完成一章任务，自动点亮对应国家地标与跨国航线！</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-gold btn-sm" onclick="playExpeditionTour()">
+            ${STATE.tourTimer ? "⏹ 停止航线巡礼" : "✈️ 演示：从中国出征全球航线"}
+          </button>
+          <button class="btn btn-outline btn-sm" onclick="STATE.litOverrides={};renderApp()">重置点亮状态</button>
+        </div>
+      </div>
+
+      <div class="expedition-grid">
+        <!-- Left: Stylized Interactive Vector Map (China -> Saudi Arabia -> Indonesia) -->
+        <div class="map-canvas-wrap">
+          <svg class="map-svg" viewBox="0 0 760 410" role="img" aria-label="海外工程师全球航线进程地图">
+            <defs>
+              <linearGradient id="goldCyanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="50%" stop-color="#fbbf24" />
+                <stop offset="100%" stop-color="#34d399" />
+              </linearGradient>
+            </defs>
+
+            <!-- Latitude / Longitude Grid -->
+            <line class="map-grid-line" x1="0" y1="90" x2="760" y2="90" />
+            <line class="map-grid-line" x1="0" y1="180" x2="760" y2="180" />
+            <line class="map-grid-line" x1="0" y1="270" x2="760" y2="270" />
+            <line class="map-grid-line" x1="0" y1="350" x2="760" y2="350" />
+            <line class="map-grid-line" x1="150" y1="0" x2="150" y2="410" />
+            <line class="map-grid-line" x1="330" y1="0" x2="330" y2="410" />
+            <line class="map-grid-line" x1="510" y1="0" x2="510" y2="410" />
+            <line class="map-grid-line" x1="660" y1="0" x2="660" y2="410" />
+
+            <!-- Stylized Landmasses: Europe/Africa edge, Arabian Peninsula, Central/South Asia, China, SE Asia/Indonesia -->
+            <!-- Northeast Africa / Red Sea West -->
+            <path class="map-land" d="M 35 160 L 148 165 L 178 232 L 195 288 L 152 342 L 60 340 L 28 245 Z" />
+            <!-- Arabian Peninsula (Saudi Arabia Highlighted) -->
+            <path class="map-land ${pJeddah.lit || pRiyadh.lit ? "map-land-highlight" : ""}" d="M 168 178 L 245 164 L 298 205 L 286 254 L 222 282 L 185 248 Z" />
+            <!-- Iran / Central Asia / South Asia (India) -->
+            <path class="map-land" d="M 245 110 L 420 96 L 478 148 L 448 228 L 398 286 L 352 248 L 325 198 L 265 172 Z" />
+            <!-- China & East Asia (Highlighted Origin) -->
+            <path class="map-land ${pBeijing.lit || activeStation.id === "beijing" ? "map-land-highlight" : ""}" d="M 452 78 L 652 68 L 692 128 L 664 198 L 598 234 L 516 232 L 468 184 L 446 132 Z" />
+            <!-- Indochina Peninsula -->
+            <path class="map-land" d="M 516 232 L 584 236 L 595 292 L 552 315 L 525 278 Z" />
+            <!-- Indonesia Archipelago (Java / Sumatra / Kalimantan Highlighted) -->
+            <path class="map-land ${pJakarta.lit ? "map-land-highlight" : ""}" d="M 505 322 L 555 348 L 546 362 L 495 335 Z" />
+            <path class="map-land ${pJakarta.lit ? "map-land-highlight" : ""}" d="M 556 352 L 642 360 L 638 374 L 554 366 Z" />
+            <path class="map-land ${pJakarta.lit ? "map-land-highlight" : ""}" d="M 588 310 L 638 308 L 644 342 L 594 344 Z" />
+            <path class="map-land" d="M 656 346 L 724 352 L 728 378 L 662 372 Z" />
+
+            <!-- Ocean & Region Watermarks -->
+            <text x="105" y="302" fill="rgba(148,163,184,0.28)" font-size="10" letter-spacing="2">RED SEA</text>
+            <text x="330" y="328" fill="rgba(148,163,184,0.28)" font-size="11" letter-spacing="3">INDIAN OCEAN</text>
+            <text x="515" y="185" fill="rgba(251,191,36,0.34)" font-size="11" font-weight="700" letter-spacing="2">CHINA</text>
+            <text x="220" y="256" fill="rgba(251,191,36,0.34)" font-size="8.5" font-weight="700" letter-spacing="1.2">SAUDI ARABIA</text>
+            <text x="582" y="392" fill="rgba(52,211,153,0.42)" font-size="9.5" font-weight="700" letter-spacing="1.5">INDONESIA</text>
+
+            <!-- Flight Route 1: Beijing -> Jeddah (Ch1 -> Ch2) -->
+            <path class="flight-path-bg" d="M 615 138 Q 405 62 192 236" />
+            ${(pBeijing.lit || pJeddah.lit || activeStation.id === "jeddah") ? `<path class="flight-path-lit" d="M 615 138 Q 405 62 192 236" />` : ""}
+
+            <!-- Flight Route 2: Jeddah -> Riyadh (Ch2 -> Ch3 Saudi) -->
+            <path class="flight-path-bg" d="M 192 236 Q 214 214 244 214" />
+            ${(pJeddah.lit || pRiyadh.lit || activeStation.id === "riyadh") ? `<path class="flight-path-lit" d="M 192 236 Q 214 214 244 214" />` : ""}
+
+            <!-- Flight Route 3: Beijing/Riyadh -> Jakarta (Ch3 Indonesia HSR) -->
+            <path class="flight-path-bg" d="M 244 214 Q 415 335 576 356" />
+            ${(pRiyadh.lit || pJakarta.lit || activeStation.id === "jakarta") ? `<path class="flight-path-lit" d="M 244 214 Q 415 335 576 356" />` : ""}
+            <path class="flight-path-bg" d="M 615 138 Q 642 252 576 356" />
+            ${(pJakarta.lit || activeStation.id === "jakarta") ? `<path class="flight-path-lit" d="M 615 138 Q 642 252 576 356" />` : ""}
+
+            <!-- Interactive Station Nodes -->
+            ${MAP_STATIONS.map(st => {
+              const prog = getStationProgress(st.id);
+              const isSelected = activeStation.id === st.id;
+              const fill = prog.lit ? "#fbbf24" : (isSelected ? "#38bdf8" : "#475569");
+              const labelY = st.id === "jeddah" ? st.y + 26 : st.y - 18;
+              const labelX = st.id === "jeddah" ? st.x - 14 : st.x;
+              return `
+                <g class="map-node ${prog.lit ? "lit" : ""} ${isSelected ? "selected" : ""}" onclick="selectMapNode('${st.id}')">
+                  ${(isSelected || prog.lit) ? `<circle class="map-node-ring" cx="${st.x}" cy="${st.y}" r="14" />` : ""}
+                  <circle class="map-node-core" cx="${st.x}" cy="${st.y}" r="${isSelected ? 10.5 : 8.5}" fill="${fill}" stroke="#071022" stroke-width="2.2" />
+                  <text x="${st.x}" y="${st.y + 3.5}" text-anchor="middle" fill="#071022" font-size="9" font-weight="900">${prog.lit ? "✓" : st.stageNum}</text>
+                  <rect x="${labelX - 62}" y="${labelY - 12}" width="124" height="20" rx="10" fill="rgba(7,14,28,0.9)" stroke="${isSelected ? "#fbbf24" : "rgba(148,163,184,0.35)"}" stroke-width="1" />
+                  <text x="${labelX}" y="${labelY + 1.5}" text-anchor="middle" fill="${isSelected ? "#fbbf24" : "#f1f5f9"}" font-size="10.5" font-weight="700">${st.country}</text>
+                </g>
+              `;
+            }).join("")}
+          </svg>
+
+          <div class="map-legend">
+            <div class="legend-items">
+              <span><i class="legend-dot" style="background:#fbbf24;box-shadow:0 0 8px #fbbf24"></i>已点亮通关</span>
+              <span><i class="legend-dot" style="background:#38bdf8"></i>当前聚焦站点</span>
+              <span><i class="legend-dot" style="background:#475569"></i>待解锁海外站</span>
+            </div>
+            <span>航线轨迹：中国北京 → 沙特吉达 → 沙特利雅得 → 印尼雅加达</span>
+          </div>
+        </div>
+
+        <!-- Right: Live Scene Immersion Card for Selected Map Station -->
+        <div class="map-stage-panel">
+          <div class="stage-preview-img-wrap">
+            <img src="${activeStation.sceneImg}" alt="${activeStation.cityEn}" />
+            <div class="stage-preview-scrim"></div>
+            <span class="stage-geo-badge">📍 ${activeStation.country} · ${activeStation.coords}</span>
+            <span class="stage-status-badge ${activeProg.lit ? "lit" : "active"}">
+              ${activeProg.lit ? "✨ 已点亮通关" : `🚀 探索中 ${activeProg.pct}%`}
+            </span>
+          </div>
+          <div class="stage-panel-body">
+            <h3 style="font-size:17px;margin-bottom:4px">${activeStation.title}</h3>
+            <div class="stage-env-row">
+              ${activeStation.envChips.map(ch => `<span class="stage-env-chip">${ch}</span>`).join("")}
+            </div>
+            <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px">${activeStation.desc}</p>
+
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--gold-bright);font-weight:700">
+              <span>本站完成度</span>
+              <span>${activeProg.pct}%</span>
+            </div>
+            <div class="stage-progress-track">
+              <div class="stage-progress-fill" style="width:${Math.max(8, activeProg.pct)}%"></div>
+            </div>
+
+            <div class="stage-guide-row">
+              <img src="${guideChar.avatar}" alt="${guideChar.name}" />
+              <div style="font-size:11.5px;color:#e2e8f0;line-height:1.45">
+                <strong style="color:${guideChar.accentColor}">${guideChar.name} (${guideChar.cnName})</strong>：${activeStation.guideQuote}
+              </div>
+            </div>
+
+            <div style="display:flex;gap:8px;margin-top:auto;flex-wrap:wrap">
+              <button class="btn btn-gold" style="flex:1" onclick="enterStation('${activeStation.id}')">${activeStation.ctaLabel}</button>
+              <button class="btn btn-outline btn-sm" onclick="toggleLightStation('${activeStation.id}')" title="切换点亮预览">
+                ${activeProg.lit ? "已点亮 ✓" : "点亮此站 ✨"}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Quick Station Stepper -->
+      <div class="stage-stepper">
+        ${MAP_STATIONS.map(st => {
+          const prog = getStationProgress(st.id);
+          const sel = activeStation.id === st.id;
+          return `
+            <button class="stepper-btn ${sel ? "selected" : ""} ${prog.lit ? "lit" : ""}" onclick="selectMapNode('${st.id}')">
+              <span class="step-orb">${prog.lit ? "✓" : st.stageNum}</span>
+              <div>
+                <div style="font-weight:700;color:${sel ? "#fbbf24" : "inherit"}">${st.country}</div>
+                <div style="font-size:11px;color:var(--text-dim)">${prog.lit ? "已点亮" : `进度 ${prog.pct}%`}</div>
+              </div>
+            </button>
+          `;
+        }).join("")}
+      </div>
+    </section>
+
+    <div class="section-heading">
+      <div>
+        <h2>🗺️ 三大核心章节快速入口</h2>
+        <p>覆盖沙特 Gulf Horizon Solar Park (2.6 GW) 与印尼 Terra Arc High-Speed Corridor 两大旗舰工程 · 综合进度 ${s.overall}%</p>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="chapter-card" onclick="navigateTo('ch1')">
+        <div class="chapter-card-img">
+          <img src="assets/images/scene-beijing-hq.jpg" alt="Chapter 1" />
+          <span class="chapter-card-badge">CHAPTER 01 · 求职与面试</span>
+        </div>
+        <div class="chapter-card-body">
+          <div class="en-primary-gold" style="font-size:16px">Engineering Job Search & Career Preparation</div>
+          <div class="cn-ref" style="color:var(--cyan);font-weight:600;margin-bottom:8px">第 1 章 · 工程求职与海外面试闯关</div>
+          <p>实时预览一页纸英文工程简历、锻造 STAR 量化佳句与求职信、沉浸式演练校招三对一面与王总监海外安全/文化终面。</p>
+          <div class="chapter-card-footer">
+            <span style="color:var(--gold-bright)">🎧 2 场英美双音面试剧场</span>
+            <span style="color:var(--cyan);font-weight:700">进入挑战 →</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="chapter-card" onclick="navigateTo('ch2')">
+        <div class="chapter-card-img">
+          <img src="assets/images/scene-solar-park.jpg" alt="Chapter 2" />
+          <span class="chapter-card-badge">CHAPTER 02 · 入职与出征</span>
+        </div>
+        <div class="chapter-card-body">
+          <div class="en-primary-gold" style="font-size:16px">Onboarding at SinoPower: Day 1 to Departure</div>
+          <div class="cn-ref" style="color:var(--cyan);font-weight:600;margin-bottom:8px">第 2 章 · 总部入职到远赴沙特营地</div>
+          <p>双轨入职路线图、精读《海外派遣确认函》薪酬与法律条款、改写正式英文邮件、掌握沙特生存法则与跨文化心理适应曲线。</p>
+          <div class="chapter-card-footer">
+            <span style="color:var(--gold-bright)">🎧 2 场入职/行前剧场</span>
+            <span style="color:var(--cyan);font-weight:700">进入挑战 →</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="chapter-card" onclick="navigateTo('ch3')">
+        <div class="chapter-card-img">
+          <img src="assets/images/scene-riyadh-office.jpg" alt="Chapter 3" />
+          <span class="chapter-card-badge">CHAPTER 03 · 商务初访</span>
+        </div>
+        <div class="chapter-card-body">
+          <div class="en-primary-gold" style="font-size:16px">Project Initial Contact & Diplomacy</div>
+          <div class="cn-ref" style="color:var(--cyan);font-weight:600;margin-bottom:8px">第 3 章 · 国际项目初访与 LOI 合作意向</div>
+          <p>利雅得 GHEDC 阿拉伯咖啡礼仪与 2030 愿景谈判剧场、五段式 LOI 意向函组装工坊（沙特光伏 + 印尼高铁）及印尼国家指南。</p>
+          <div class="chapter-card-footer">
+            <span style="color:var(--gold-bright)">🎧 利雅得高层拜访剧场</span>
+            <span style="color:var(--cyan);font-weight:700">进入挑战 →</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-heading">
+      <div>
+        <h2>👥 认识你的职场角色与海外导师</h2>
+        <p>贯穿第 1–3 章的核心人物——每位角色均拥有专属形象与英美双音神经声线</p>
+      </div>
+    </div>
+
+    <div class="char-grid">
+      ${mainChars.map(id => {
+        const c = COURSE_DATA.characters[id];
+        return `
+          <div class="char-card">
+            <img class="char-avatar" src="${c.avatar}" alt="${c.name}" style="border-color:${c.accentColor}" />
+            <h4>${c.name} · ${c.cnName}</h4>
+            <div class="char-role">${c.cnRole}</div>
+            <p class="char-bio">${c.bio}</p>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
+
+// ============================================================
+// SHARED SINGLE-TASK PAGED CHAPTER SHELL (Mobile & Desktop)
+// ============================================================
+function setChapterStep(chKey, stepIdx) {
+  stopAllAudio();
+  STATE[chKey] = stepIdx;
+  renderApp();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function renderPagedChapter({ chKey, bannerImg, eyebrow, chapterTitle, tasks, nextView, nextLabel }) {
+  const curIdx = Math.max(0, Math.min(STATE[chKey] || 0, tasks.length - 1));
+  const cur = tasks[curIdx];
+  const pct = Math.round(((curIdx + 1) / tasks.length) * 100);
+
+  return `
+    <section class="chapter-compact-header">
+      <img src="${bannerImg}" alt="${chapterTitle}" />
+      <div class="hdr-inner">
+        <div>
+          <div class="eyebrow" style="margin-bottom:4px">${eyebrow}</div>
+          <h1>${chapterTitle}</h1>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="navigateTo('home')">🗺️ 返回世界地图</button>
+      </div>
+    </section>
+
+    <div class="task-progress-bar-wrap">
+      <div class="task-progress-top">
+        <span class="task-step-counter">📌 当前任务：第 ${curIdx + 1} / ${tasks.length} 关 · ${cur.shortTitle}</span>
+        <span style="font-size:13px;color:var(--text-muted)">本章浏览进度 ${pct}%</span>
+      </div>
+      <div class="stage-progress-track" style="margin:0 0 12px">
+        <div class="stage-progress-fill" style="width:${pct}%"></div>
+      </div>
+      <div class="task-pills-scroll">
+        ${tasks.map((t, i) => `
+          <button class="task-pill-btn ${i === curIdx ? "active" : ""}" onclick="setChapterStep('${chKey}', ${i})">
+            ${i + 1}. ${t.shortTitle}
+          </button>
+        `).join("")}
+      </div>
+    </div>
+
+    <div class="task-guide-box">
+      <div class="task-guide-title">🎯 TASK GUIDE</div>
+      <div class="en-primary" style="font-size:16px;font-weight:600;line-height:1.65">${cur.guideEn}</div>
+      ${cur.guideCn ? `<div class="cn-ref" style="margin-top:6px;padding-left:10px;border-left:2px solid rgba(56,189,248,0.45)">${cur.guideCn}</div>` : ""}
+      <div class="task-guide-meta">
+        <span class="task-guide-chip">✅ Goal: ${cur.goal}</span>
+        <span class="task-guide-chip">💡 Why: ${cur.why}</span>
+        <button class="star-btn" style="margin-left:auto" onclick="flagCurrentTaskHard('${chKey.replace("Step", "").toUpperCase()}', '${cur.shortTitle}')">❓ 标记不会 / 加入错题本</button>
+      </div>
+    </div>
+
+    <div class="single-task-card">
+      ${cur.render()}
+    </div>
+
+    <div class="task-pager">
+      ${curIdx > 0
+        ? `<button class="btn btn-outline" onclick="setChapterStep('${chKey}', ${curIdx - 1})">← 上一关：${tasks[curIdx - 1].shortTitle}</button>`
+        : `<button class="btn btn-outline" onclick="navigateTo('home')">← 返回世界地图</button>`}
+      ${curIdx < tasks.length - 1
+        ? `<button class="btn btn-gold" onclick="setChapterStep('${chKey}', ${curIdx + 1})">下一关：${tasks[curIdx + 1].shortTitle} →</button>`
+        : `<button class="btn btn-gold" onclick="navigateTo('${nextView}')">${nextLabel} →</button>`}
+    </div>
+  `;
+}
+
+// ============================================================
+// CHAPTER 1 VIEW (11 FOCUSED SINGLE-TASK PAGES)
+// ============================================================
+function renderChapter1() {
+  const c1 = COURSE_DATA.chapter1;
+  const verbData = c1.bulletBuilder[STATE.ch1Verb];
+  const slotKeys = Object.keys(verbData.slots);
+  const defaultPreview = buildPreviewBullet();
+
+  const tasks = [
+    {
+      shortTitle: "简历倒金字塔排序",
+      guideEn: "Imagine you are an overseas HR recruiter with only 15 seconds. Click the 7 resume sections in Reverse-Pyramid priority order (most important first), then click Verify.",
+      guideCn: "",
+      goal: "Order all 7 sections correctly",
+      why: "Master the 15-second global engineering CV layout",
+      render: () => `
+        <h2 style="margin-bottom:14px">① 倒金字塔简历排序挑战</h2>
+        ${c1.reversePyramid.map(sec => {
+          const pos = STATE.ch1Order.indexOf(sec.id);
+          const selected = pos !== -1;
+          return `
+            <div class="order-item ${selected ? "selected" : ""}" onclick="toggleCh1Order('${sec.id}')">
+              <div>
+                <span class="en-primary-gold">${sec.title.replace(/^\d+\.\s*/, "")}</span>
+                <span class="en-primary" style="font-size:14.5px;font-weight:500;color:#e2e8f0;margin-top:2px">${sec.detail}</span>
+                <span class="cn-ref">${sec.cn}</span>
+              </div>
+              <span class="order-num">${selected ? pos + 1 : "?"}</span>
+            </div>
+          `;
+        }).join("")}
+        <div style="display:flex;gap:12px;margin-top:16px;flex-wrap:wrap">
+          <button class="btn btn-gold" onclick="checkCh1Order()">✅ 验证我的排序</button>
+          <button class="btn btn-outline" onclick="STATE.ch1Order=[];STATE.ch1OrderDone=false;renderApp()">🔄 重新排序</button>
+        </div>
+        ${STATE.ch1OrderDone ? `<div class="feedback-box">🎉 排序完全正确！联系方式与目标 → 教育背景 → 技能表置顶，紧接着用量化项目与实习证明实战力。</div>` : ""}
+      `
+    },
+    {
+      shortTitle: "STAR 量化句生成器",
+      guideEn: "Step 1: Pick a strong past-tense Action Verb (Design / Lead / Develop). Step 2: Combine system, scale, tool, and metric in the dropdowns. Step 3: Add it to Li Wei's live CV or Copy it for your own!",
+      guideCn: "",
+      goal: "Build & save 1 quantified bullet",
+      why: "Turn campus projects into quantified STAR bullets",
+      render: () => `
+        <div class="grid-2">
+          <div>
+            <h2 style="margin-bottom:10px">② STAR 量化工程句生成器</h2>
+            <div class="subtabs" style="margin-bottom:12px">
+              ${Object.keys(c1.bulletBuilder).map(v => `
+                <button class="subtab ${STATE.ch1Verb === v ? "active" : ""}" onclick="STATE.ch1Verb='${v}';renderApp()">${v}</button>
+              `).join("")}
+            </div>
+            <p style="font-size:14px;color:var(--gold-bright);margin-bottom:10px">句式公式：<code>${verbData.formula}</code></p>
+            <div class="slot-grid">
+              ${slotKeys.map(k => `
+                <div class="slot-box">
+                  <label>${k.toUpperCase()}</label>
+                  <select id="slot_${k}" onchange="updateBulletPreview()">
+                    ${verbData.slots[k].map(opt => `<option value="${opt.replace(/"/g, "&quot;")}">${opt}</option>`).join("")}
+                  </select>
+                </div>
+              `).join("")}
+            </div>
+            <div class="preview-strip" id="bulletPreviewBox" style="font-size:15.5px">${defaultPreview}</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <button class="btn btn-cyan" onclick="saveCurrentBullet()">＋ 收入右侧英文简历</button>
+              <button class="btn btn-outline" onclick="copyText(buildPreviewBullet(), '这条英文简历 Bullet')">📋 一键复制此句</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="resume-paper">
+              <h3>LI WEI</h3>
+              <div class="r-sub">MSc Engineering Candidate · Renewable Energy & PV Systems · Beijing, China</div>
+              <div class="r-sec">
+                <div class="r-sec-title">Career Objective</div>
+                <p>Overseas PV Engineer at SinoPower — focusing on the <strong>Gulf Horizon Solar Park (2.6 GW)</strong>, Saudi Arabia.</p>
+              </div>
+              <div class="r-sec">
+                <div class="r-sec-title">Project & R&D Bullets (已收入 ${STATE.ch1SavedBullets.length} 条)</div>
+                <ul>
+                  ${STATE.ch1SavedBullets.map((b, i) => `<li>${b} <button style="border:none;background:none;color:#dc2626;cursor:pointer;font-weight:700" onclick="removeBullet(${i})" title="移除">✕</button></li>`).join("")}
+                </ul>
+              </div>
+              <div class="r-sec">
+                <div class="r-sec-title">Overseas Advantages</div>
+                <p>NABCEP PV Associate · IELTS 7.0 · Arabic (120+ hrs) · Half-Marathon 1:42:00</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `
+    },
+    {
+      shortTitle: "简历佳句 A/B 鉴定",
+      guideEn: "Compare each Weak vs. Strong pair below. Click the bullet that better meets international engineering resume standards to see instant feedback.",
+      guideCn: "",
+      goal: "Complete all 4 A/B diagnostics",
+      why: "Replace vague words with engineering metrics",
+      render: () => `
+        <h2 style="margin-bottom:14px">③ 简历佳句鉴定：哪一句更专业？</h2>
+        ${c1.bulletAB.map((item, idx) => {
+          const done = STATE.ch1ABDone[idx];
+          return `
+            <div class="ab-card">
+              <strong style="font-size:16px">案例 ${idx + 1}：${item.topic}</strong>
+              <div class="ab-options">
+                <button class="ab-choice ${done === false ? "wrong" : ""}" onclick="pickCh1AB(${idx}, false)">${item.weak}</button>
+                <button class="ab-choice ${done === true ? "correct" : ""}" onclick="pickCh1AB(${idx}, true)">${item.strong}</button>
+              </div>
+              ${done !== undefined ? `<div class="feedback-box ${done ? "" : "warn"}">${done ? "✅ 眼光精准！" : "❌ 这句太笼统啦！"} ${item.why}</div>` : ""}
+            </div>
+          `;
+        }).join("")}
+      `
+    },
+    {
+      shortTitle: "简历规范陪审团",
+      guideEn: "International EPC recruiters strictly enforce privacy, length, and formatting rules. Read each case below and judge whether it is Compliant (✓) or a Violation (✕).",
+      guideCn: "",
+      goal: "Judge all 6 compliance cases",
+      why: "Avoid auto-rejection over photos or file names",
+      render: () => `
+        <h2 style="margin-bottom:14px">④ 国际简历规范陪审团</h2>
+        ${c1.complianceJury.map((j, idx) => {
+          const res = STATE.ch1JuryDone[idx];
+          return `
+            <div class="ab-card">
+              <p style="font-size:15.5px;margin-bottom:12px">${idx + 1}. ${j.rule}</p>
+              <div style="display:flex;gap:10px">
+                <button class="btn btn-outline" onclick="answerJury(${idx}, true)">✓ 合规</button>
+                <button class="btn btn-outline" onclick="answerJury(${idx}, false)">✕ 违规</button>
+              </div>
+              ${res !== undefined ? `<div class="feedback-box ${res ? "" : "warn"}">${res ? "✅ 判断正确！" : "💡 再想想："} ${j.explain}</div>` : ""}
+            </div>
+          `;
+        }).join("")}
+      `
+    },
+    {
+      shortTitle: "求职信五段式排序",
+      guideEn: "A persuasive engineering cover letter follows a clear 5-part logic. Click the 5 paragraph cards in order from Opening to Conclusion.",
+      guideCn: "",
+      goal: "Unlock the 5-part sequence (1 → 5)",
+      why: "Structure a crisp 1-page cover letter",
+      render: () => `
+        <h2 style="margin-bottom:14px">⑤ 五段式求职信结构任务链</h2>
+        ${c1.coverLetterParts.map(p => {
+          const idx = STATE.ch1CLOrder.indexOf(p.id);
+          return `
+            <div class="order-item ${idx !== -1 ? "selected" : ""}" onclick="toggleCLOrder('${p.id}')">
+              <div>
+                <span class="en-primary-gold">${p.title.replace(/^\d+\.\s*/, "")}</span>
+                <span class="cn-ref">${p.cn} — ${p.desc}</span>
+              </div>
+              <span class="order-num">${idx !== -1 ? idx + 1 : "?"}</span>
+            </div>
+          `;
+        }).join("")}
+        ${STATE.ch1CLOrder.length === 5 ? `<div class="feedback-box">✅ 五段式结构已解锁：开篇点明旗舰项目 → 学术契合 → 量化战绩 → 海外动机 → 礼貌邀约！</div>` : ""}
+      `
+    },
+    {
+      shortTitle: "求职信高分句式配对",
+      guideEn: "Step 1: Select a communication function button at the top (e.g., Opening / Alignment). Step 2: Click the matching full English sentence pattern below.",
+      guideCn: "",
+      goal: "Match all 5 high-impact sentence patterns",
+      why: "Build reusable templates for real applications",
+      render: () => `
+        <h2 style="margin-bottom:14px">⑥ 求职信高分句式配对</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px">
+          ${c1.coverLetterPatterns.map((p, i) => `
+            <button class="btn ${STATE.ch1CLMatches[i] ? "btn-cyan" : (STATE.ch1CLSelectedFn === i ? "btn-gold" : "btn-outline")}" onclick="STATE.ch1CLSelectedFn=${i};renderApp()">
+              ${STATE.ch1CLMatches[i] ? "✓ " : ""}${p.fn}
+            </button>
+          `).join("")}
+        </div>
+        ${c1.coverLetterPatterns.map((p, i) => `
+          <div class="order-item ${STATE.ch1CLMatches[i] ? "selected" : ""}" onclick="matchCLPattern(${i})">
+            <div class="en-primary" style="font-size:16.5px;font-weight:600">${p.pattern}</div>
+          </div>
+        `).join("")}
+      `
+    },
+    {
+      shortTitle: "动手改造王浩弱稿",
+      guideEn: "Read Wang Hao's weak draft and real project data below. Rewrite it into 1–2 professional English bullets using past-tense Action Verbs + at least one Metric, then click Check.",
+      guideCn: "根据真实素材帮王浩改写弱稿（用过去时强动词 + 量化数字），点击【实时检测】并对照范文。",
+      goal: "Pass the Verb + Metric auto-check / 通过强动词与数字检测",
+      why: "Practice writing real engineering bullets / 动笔练出专业英文描述",
+      render: () => `
+        <h2 style="margin-bottom:12px">⑦ 实战改写：拯救候选人王浩的简历描述</h2>
+        <div class="ab-card">
+          <div style="font-size:13.5px;color:var(--coral);font-weight:700;margin-bottom:4px">❌ 原始弱稿：</div>
+          <p style="font-style:italic;color:#e2e8f0;font-size:15.5px">"I did some solar projects in university. I was on a team that built a solar system on the school roof. It worked okay. I also did an internship at a solar company where I tested some panels."</p>
+          <div style="font-size:14px;color:var(--cyan);margin-top:10px">📌 <strong>真实背景素材：</strong>300 kW rooftop PV · team of 4 · electrical design lead · PVsyst · PR 81.2% · Trina Solar 3-month internship · flash testing & EL imaging of 180+ samples · IEC 61215 · saved RMB 500,000.</div>
+        </div>
+        <textarea class="rewrite-area" id="ch1RewriteInput" style="font-size:15.5px" placeholder="试试这样写：Led electrical design for a 4-person team on a 300 kW rooftop PV system..."></textarea>
+        <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn btn-gold" onclick="checkCh1Rewrite()">🔍 实时检测动词与量化数字</button>
+          <button class="btn btn-outline" onclick="document.getElementById('ch1ModelBox').classList.toggle('hidden')">👁️ 查看高分范文</button>
+        </div>
+        <div id="ch1RewriteFeedback"></div>
+        <div id="ch1ModelBox" class="feedback-box hidden" style="margin-top:12px;font-size:15px">
+          <strong>🏆 高分参考改写：</strong><br/>
+          • <em>Led</em> electrical design for a 4-person team on a 300 kW campus rooftop PV system using PVsyst and AutoCAD, achieving a measured PR of 81.2% (June 2024).<br/>
+          • <em>Conducted</em> IEC 61215 flash testing and EL imaging on 180+ PV module samples at Trina Solar, identifying a soldering defect that saved RMB 500,000.
+        </div>
+      `
+    },
+    {
+      shortTitle: "剧场一：校招三对一面试",
+      guideEn: "Step 1: Switch UK/US accent at the top and listen to the panel interview. Step 2: Click underlined terms for instant glosses. Step 3: Turn on Role-Play ('我来演 李伟') and practice speaking aloud!",
+      guideCn: "先听英美双音面试对话（点黄色下划线术语即查释义），熟悉后务必开启【🎤 我来演 李伟】开口练！",
+      goal: "Listen & practice speaking as Li Wei / 精听并完成角色扮演开口练",
+      why: "Master technical Q&A & self-introduction / 攻克校招英文技术面试",
+      render: () => renderDialogueTheater("ch1_s1")
+    },
+    {
+      shortTitle: "剧场二：海外派遣终面",
+      guideEn: "Listen to Director Wang's high-pressure assessment on motivation, desert permit delays, and safety shortcuts. Star (☆) your favorite lines into the Pocket Phrasebook, then practice Role-Play!",
+      guideCn: "精听海外终面压力问答，把高分表达收藏进右上角【🎒 口袋本】，再开启角色扮演练开口。",
+      goal: "Master diplomatic & safety-first responses / 掌握跨文化与安全底线表达",
+      why: "Handle tough behavioral & scenario questions / 应对高压终面追问",
+      render: () => renderDialogueTheater("ch1_s2")
+    },
+    {
+      shortTitle: "危机模拟 & 工程自信",
+      guideEn: "Read the 2 overseas crisis scenarios from Director Wang and 2 cultural-framing questions below. Click the most professional and diplomatic response to get instant scoring.",
+      guideCn: "",
+      goal: "Complete all 4 decision scenarios",
+      why: "Lead with data, humility, and non-negotiable safety",
+      render: () => `
+        <h2 style="margin-bottom:14px">⚡ 王总监高危情境模拟 & 中国工程自信</h2>
+        <div class="grid-2">
+          ${c1.dilemmas.map(d => {
+            const picked = STATE.ch1Dilemmas[d.id];
+            const char = COURSE_DATA.characters[d.speaker];
+            return `
+              <div class="ab-card">
+                <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+                  <img src="${char.avatar}" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)" alt="${char.name}" />
+                  <div>
+                    <strong style="font-size:16px">${d.title}</strong>
+                    <div style="font-size:13px;color:var(--gold-bright)">提问官：${char.name} (${char.cnName})</div>
+                  </div>
+                </div>
+                <p style="font-size:15px;color:#e2e8f0;margin-bottom:12px">${d.scenario}</p>
+                ${d.options.map((opt, oi) => `
+                  <button class="ab-choice ${picked !== undefined && opt.score === 100 ? "correct" : ""}" style="width:100%;margin-bottom:8px" onclick="answerDilemma('${d.id}', ${opt.score}, ${oi})">${opt.label}</button>
+                `).join("")}
+                <div id="dilemma-fb-${d.id}"></div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+
+        <h3 style="margin:22px 0 12px">🌍 讲好中国工程故事：挑出“有数据、有格局”的回应</h3>
+        <div class="grid-2">
+          ${c1.cultureQuiz.map((q, idx) => {
+            const done = STATE.ch1CultureDone[idx];
+            return `
+              <div class="ab-card">
+                <strong style="display:block;margin-bottom:10px;font-size:15.5px">${idx + 1}. ${q.question}</strong>
+                <button class="ab-choice ${done === false ? "wrong" : ""}" style="width:100%;margin-bottom:8px" onclick="STATE.ch1CultureDone[${idx}]=false;renderApp()">${q.weak}</button>
+                <button class="ab-choice ${done === true ? "correct" : ""}" style="width:100%" onclick="STATE.ch1CultureDone[${idx}]=true;renderApp()">${q.strong}</button>
+                ${done !== undefined ? `<div class="feedback-box ${done ? "" : "warn"}">${q.principle}</div>` : ""}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `
+    },
+    {
+      shortTitle: "第 1 章词汇发音卡",
+      guideEn: "Click '🔊 听发音' on each card and repeat aloud. Toggle UK / US accents in the top bar to compare natural British and American pronunciation.",
+      guideCn: "",
+      goal: "Practice all 8 Chapter 1 terms",
+      why: "Sound accurate and confident with PV terms",
+      render: () => `
+        <h2 style="margin-bottom:14px">🔊 第 1 章高频工程求职词汇（英美双音）</h2>
+        ${renderVocabDeck(c1.vocab)}
+      `
+    }
+  ];
+
+  return renderPagedChapter({
+    chKey: "ch1Step",
+    bannerImg: "assets/images/scene-beijing-hq.jpg",
+    eyebrow: "CHAPTER 01 · SINOPOWER BEIJING HQ",
+    chapterTitle: "第 1 章：海外工程求职与面试准备",
+    tasks,
+    nextView: "ch2",
+    nextLabel: "🎉 通关第 1 章，飞往第 2 章（沙特出征）"
+  });
+}
+
+// Chapter 1 Interactive Handlers
+function toggleCh1Order(id) {
+  const i = STATE.ch1Order.indexOf(id);
+  if (i !== -1) STATE.ch1Order.splice(i, 1);
+  else STATE.ch1Order.push(id);
+  renderApp();
+}
+
+function checkCh1Order() {
+  const target = COURSE_DATA.chapter1.reversePyramid.map(x => x.id);
+  if (JSON.stringify(STATE.ch1Order) === JSON.stringify(target)) {
+    STATE.ch1OrderDone = true;
+    showToast("🎉 倒金字塔排序完全正确！黄金前 1/3 区逻辑非常清晰！");
+    renderApp();
+  } else {
+    showToast("💡 差一点点！顺序提示：联系方式 → 教育背景 → 技能表 → 项目经历 → 实习 → 证书语言 → 海外加分项");
+  }
+}
+
+function buildPreviewBullet() {
+  const v = STATE.ch1Verb;
+  const slots = COURSE_DATA.chapter1.bulletBuilder[v].slots;
+  const getVal = k => {
+    const el = document.getElementById(`slot_${k}`);
+    return el ? el.value : slots[k][0];
+  };
+  if (v === "Design") return `Designed ${getVal("system")} for ${getVal("scale")} using ${getVal("tool")}, achieving ${getVal("result")}.`;
+  if (v === "Lead") return `Led ${getVal("team")} to ${getVal("deliverable")}, completing ${getVal("scope")} ${getVal("timeline")}.`;
+  if (v === "Develop") return `Developed ${getVal("model")} integrating ${getVal("data")}, validated against ${getVal("benchmark")}, demonstrating ${getVal("improvement")}.`;
+  if (v === "Conduct") return `Conducted ${getVal("tests")} per ${getVal("standard")} on ${getVal("samples")}, ${getVal("outcome")}.`;
+  return `Collaborated with ${getVal("partners")} to ${getVal("objective")}, contributing to ${getVal("outcome")}.`;
+}
+
+function updateBulletPreview() {
+  const box = document.getElementById("bulletPreviewBox");
+  if (box) box.textContent = buildPreviewBullet();
+}
+
+function saveCurrentBullet() {
+  const txt = buildPreviewBullet();
+  if (!STATE.ch1SavedBullets.includes(txt)) {
+    STATE.ch1SavedBullets.push(txt);
+    showToast("✅ 已收入右侧李伟的英文简历！");
+    renderApp();
+  }
+}
+
+function removeBullet(idx) {
+  STATE.ch1SavedBullets.splice(idx, 1);
+  renderApp();
+}
+
+function pickCh1AB(idx, isStrong) {
+  STATE.ch1ABDone[idx] = isStrong;
+  const item = COURSE_DATA.chapter1.bulletAB[idx];
+  if (!isStrong && window.recordMistake) {
+    recordMistake(`ch1_ab_${idx}`, `简历佳句鉴定：${item.topic}`, "CH1", item.why);
+  } else if (isStrong && window.recordTrajectory) {
+    recordTrajectory(`答对 Ch1 简历佳句鉴定：${item.topic}`, "CH1");
+  }
+  renderApp();
+}
+
+function answerJury(idx, userSaysCompliant) {
+  const item = COURSE_DATA.chapter1.complianceJury[idx];
+  const ok = (userSaysCompliant === item.isCompliant);
+  STATE.ch1JuryDone[idx] = ok;
+  if (!ok && window.recordMistake) {
+    recordMistake(`ch1_jury_${idx}`, `简历规范陪审团第 ${idx + 1} 题`, "CH1", item.explain);
+  } else if (ok && window.recordTrajectory) {
+    recordTrajectory(`通过 Ch1 简历规范第 ${idx + 1} 题`, "CH1");
+  }
+  renderApp();
+}
+
+function toggleCLOrder(id) {
+  const i = STATE.ch1CLOrder.indexOf(id);
+  if (i !== -1) STATE.ch1CLOrder.splice(i, 1);
+  else STATE.ch1CLOrder.push(id);
+  renderApp();
+}
+
+function matchCLPattern(patternIdx) {
+  if (STATE.ch1CLSelectedFn === null) {
+    showToast("👆 请先点击上方的一个中文功能标签，再点对应的英文句式~");
+    return;
+  }
+  if (STATE.ch1CLSelectedFn === patternIdx) {
+    STATE.ch1CLMatches[patternIdx] = true;
+    STATE.ch1CLSelectedFn = null;
+    showToast("✅ 配对成功！可以顺手记下这个高分句式框架");
+    renderApp();
+  } else {
+    showToast("💡 再看看英文句里的关键词（如 strong interest / addresses / proficient / distinguishes / welcome）");
+  }
+}
+
+function checkCh1Rewrite() {
+  const val = (document.getElementById("ch1RewriteInput")?.value || "").trim();
+  const hasVerb = /\b(led|designed|developed|conducted|collaborated|achieved|identified|saved|modeled)\b/i.test(val);
+  const hasNum = /\d+/.test(val);
+  const fb = document.getElementById("ch1RewriteFeedback");
+  if (hasVerb && hasNum && val.length > 40) {
+    STATE.ch1RewriteDone = true;
+    fb.innerHTML = `<div class="feedback-box">✅ 检测通过！包含过去时强动作动词 ✓、量化指标 ✓，专业度大幅跃升！</div>`;
+    updateProgressChip();
+    saveState();
+  } else {
+    fb.innerHTML = `<div class="feedback-box warn">还差一点：过去时强动词（${hasVerb ? "✓" : "✗ 建议用 Led/Conducted/Designed"}） · 量化数字（${hasNum ? "✓" : "✗ 建议加入 300 kW / 81.2% / 180+"}）</div>`;
+  }
+}
+
+function answerDilemma(id, score, optIdx) {
+  STATE.ch1Dilemmas[id] = score;
+  const d = COURSE_DATA.chapter1.dilemmas.find(x => x.id === id);
+  const opt = d.options[optIdx];
+  if (score < 100 && window.recordMistake) {
+    recordMistake(`ch1_dilemma_${id}`, d.title, "CH1", opt.feedback);
+  } else if (window.recordTrajectory) {
+    recordTrajectory(`满分通过 ${d.title}`, "CH1");
+  }
+  const el = document.getElementById(`dilemma-fb-${id}`);
+  if (el) {
+    el.innerHTML = `<div class="feedback-box ${score === 100 ? "" : "warn"}"><strong>得分 ${score}：</strong>${opt.feedback}</div>`;
+  }
+  updateProgressChip();
+  saveState();
+}
+
+// ============================================================
+// CHAPTER 2 VIEW (8 FOCUSED SINGLE-TASK PAGES)
+// ============================================================
+function renderChapter2() {
+  const c2 = COURSE_DATA.chapter2;
+  const activeSec = c2.letterSections.find(s => s.id === STATE.ch2LetterSec) || c2.letterSections[0];
+
+  const tasks = [
+    {
+      shortTitle: "双轨入职 6 步路线",
+      guideEn: "Review the 6 onboarding procedures below. Notice how the Domestic Track (blue) and Overseas Track (gold) run in parallel over 4–6 weeks, and note the key English documents at each step.",
+      guideCn: "",
+      goal: "Understand all 6 onboarding stages",
+      why: "Know what to expect before overseas departure",
+      render: () => `
+        <h2 style="margin-bottom:14px">🛤️ 双轨并行入职路线图（4–6 周）</h2>
+        <div class="timeline-grid">
+          ${c2.procedures.map(p => `
+            <div class="timeline-card">
+              <span class="track-badge ${p.track === "domestic" ? "track-domestic" : "track-overseas"}">
+                Step ${p.step} · ${p.track === "domestic" ? "国内入职轨" : "海外派遣轨"} · ${p.time}
+              </span>
+              <span class="en-primary-gold">${p.title}</span>
+              <span class="cn-ref" style="color:#cbd5e1;font-weight:600">${p.cn}</span>
+              <span class="cn-ref">${p.desc}</span>
+              <div style="font-size:13px;color:var(--cyan);margin-top:8px">📎 Key Docs: ${p.docs}</div>
+            </div>
+          `).join("")}
+        </div>
+      `
+    },
+    {
+      shortTitle: "精读海外派遣确认函",
+      guideEn: "Click each of the 6 contract sections on the left to inspect the exact English wording (compensation, allowances, USD 2M insurance, reporting lines, and legal conditions).",
+      guideCn: "",
+      goal: "Inspect all 6 legal & benefit clauses",
+      why: "Read overseas assignment contracts with confidence",
+      render: () => `
+        <h2 style="margin-bottom:14px">📜 《海外派遣确认函》交互式精读（Ref. OV-2025-AES-047）</h2>
+        <div class="grid-2">
+          <div class="letter-tabs">
+            ${c2.letterSections.map(s => `
+              <button class="letter-sec-btn ${STATE.ch2LetterSec === s.id ? "active" : ""}" onclick="STATE.ch2LetterSec='${s.id}';renderApp()">
+                <div style="font-size:12px;color:var(--gold-bright);font-weight:800">${s.tag}</div>
+                <strong style="font-size:15.5px">${s.title}</strong>
+              </button>
+            `).join("")}
+          </div>
+          <div class="ab-card" style="margin:0">
+            <div class="eyebrow">ANNOTATED CLAUSE · 条款精析</div>
+            <h3 style="margin-bottom:10px;font-size:18px">${activeSec.title}</h3>
+            <div class="preview-strip" style="font-size:15.5px;line-height:1.7">${activeSec.content}</div>
+            <div class="feedback-box" style="font-size:14.5px"><strong>✍️ 工程公文写作要点：</strong> ${activeSec.insight}</div>
+          </div>
+        </div>
+      `
+    },
+    {
+      shortTitle: "正式派遣句式配对",
+      guideEn: "Step 1: Click a formal function button at the top. Step 2: Click the matching English contract/notification clause below.",
+      guideCn: "",
+      goal: "Match all 4 formal clause patterns",
+      why: "Master 'shall be' & 'subject to' legal English",
+      render: () => `
+        <h2 style="margin-bottom:14px">✍️ 正式派遣通知与条款句式配对</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px">
+          ${c2.clauseMatches.map((m, i) => `
+            <button class="btn ${STATE.ch2ClauseMatches[i] ? "btn-cyan" : (STATE.ch2ClauseSelectedFn === i ? "btn-gold" : "btn-outline")}" onclick="STATE.ch2ClauseSelectedFn=${i};renderApp()">
+              ${STATE.ch2ClauseMatches[i] ? "✓ " : ""}${m.fn}
+            </button>
+          `).join("")}
+        </div>
+        ${c2.clauseMatches.map((m, i) => `
+          <div class="order-item ${STATE.ch2ClauseMatches[i] ? "selected" : ""}" onclick="matchCh2Clause(${i})">
+            <div class="en-primary" style="font-size:16.5px;font-weight:600">${m.pattern}</div>
+          </div>
+        `).join("")}
+      `
+    },
+    {
+      shortTitle: "改写口语化英文邮件",
+      guideEn: "Li Wei's original email to HR is too casual ('That's pretty cool!'). Rewrite it below as a polite, formal English inquiry covering compensation, safety/insurance, and family visits, then click Check.",
+      guideCn: "把下方过于随意的口语邮件改写成正式英文问询函，点击【检测公文规范度】并可一键复制范文。",
+      goal: "Pass all 3 formal email checks / 通过称呼、要点与落款规范检测",
+      why: "Write professional workplace emails to HR & managers / 写得体的职场英文邮件",
+      render: () => `
+        <h2 style="margin-bottom:12px">✉️ 实战改写：把口语邮件变成正式海外派遣问询函</h2>
+        <div class="ab-card">
+          <div style="font-size:13.5px;color:var(--coral);font-weight:700;margin-bottom:4px">❌ 原始非正式邮件：</div>
+          <p style="font-style:italic;color:#e2e8f0;font-size:15px">"Hi Ms. Chen, I heard I'm going to Saudi Arabia for the solar project. That's pretty cool! I have some questions about money and stuff. How much will I get paid there? And when do I leave? Also, my mom wants to know if it's safe. Do I get insurance? Can my parents visit me there? Please let me know soon. I'm excited! Li Wei"</p>
+          <div style="font-size:14px;color:var(--cyan);margin-top:10px">📌 <strong>必备要素：</strong>Dear Ms. Chen · 工号 PC-2025-NE-089 · compensation / safety & insurance / family visit · 请求 pre-departure briefing · Sincerely。</div>
+        </div>
+        <textarea class="rewrite-area" id="ch2EmailInput" style="font-size:15.5px" placeholder="Dear Ms. Chen, I am writing to formally inquire about my upcoming assignment as Overseas PV Engineer (Employee ID: PC-2025-NE-089)..."></textarea>
+        <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn btn-gold" onclick="checkCh2Email()">🔍 检测公文规范度</button>
+          <button class="btn btn-outline" onclick="document.getElementById('ch2ModelEmail').classList.toggle('hidden')">👁️ 查看高分范文</button>
+          <button class="btn btn-outline" onclick="copyText(document.getElementById('ch2ModelEmail').innerText, '正式英文问询邮件范文')">📋 复制范文模板</button>
+        </div>
+        <div id="ch2EmailFeedback"></div>
+        <div id="ch2ModelEmail" class="feedback-box hidden" style="margin-top:12px;font-size:15px">
+          <strong>🏆 高分正式问询函参考：</strong><br/>
+          Dear Ms. Chen,<br/>
+          I am writing with reference to my upcoming 24-month assignment as Overseas PV Engineer (Level P2, Employee ID: PC-2025-NE-089) for the Gulf Horizon Solar Park (2.6 GW), commencing September 1, 2025. Could you kindly clarify the compensation disbursement schedule, international medical insurance coverage, site safety protocols, and annual family visit policy? I would also welcome the opportunity to attend the formal pre-departure briefing.<br/>
+          Sincerely, Li Wei
+        </div>
+      `
+    },
+    {
+      shortTitle: "剧场一：入职第一天",
+      guideEn: "Listen to Orientation Day at SinoPower HQ and meet Mentor Mr. Liu. Then enable Role-Play ('我来演 李伟') to practice introducing yourself and asking your mentor for overseas advice.",
+      guideCn: "先听入职首日与导师刘文军的对话，再开启【🎤 我来演 李伟】练习新人自我介绍与向导师请教。",
+      goal: "Practice orientation & mentorship Q&A / 练会入职破冰与请教口语",
+      why: "Build rapport with senior mentors from Day 1 / 第一天就赢得导师好感",
+      render: () => renderDialogueTheater("ch2_s1")
+    },
+    {
+      shortTitle: "剧场二：沙特行前简报会",
+      guideEn: "Listen to the pre-departure briefing covering 50°C camp life, VPN/WeChat, Sunday–Thursday schedules, Ramadan, and 40 kg luggage. Try Role-Play to practice asking practical logistics questions!",
+      guideCn: "精听赴沙特前的营地、网络、作息与安全简报，并用角色扮演练会实用行前提问句式。",
+      goal: "Master practical pre-departure questions / 掌握行前衣食住行英文问法",
+      why: "Clarify safety, pay & living essentials clearly / 出国前把关键事问清楚",
+      render: () => renderDialogueTheater("ch2_s2")
+    },
+    {
+      shortTitle: "沙特生存指南 & 心理曲线",
+      guideEn: "Review the 3-phase Expat Psychological Curve (Honeymoon → Culture Shock → Adaptation), then answer the 4 Saudi Arabia survival quiz questions below.",
+      guideCn: "",
+      goal: "Pass all 4 Saudi survival questions",
+      why: "Stay compliant and resilient in Saudi Arabia",
+      render: () => `
+        <h2 style="margin-bottom:14px">📈 驻外三阶段心理适应曲线 & 🇸🇦 沙特生存测验</h2>
+        <div class="grid-3" style="margin-bottom:22px">
+          ${c2.expatCurve.map(p => `
+            <div class="curve-card" style="border-top-color:${p.color}">
+              <div style="font-size:13px;font-weight:800;color:${p.color}">${p.duration}</div>
+              <h4 style="font-size:16.5px;margin:4px 0">${p.phase}</h4>
+              <div style="font-size:13.5px;color:var(--gold-bright);margin-bottom:8px">情绪：${p.mood}</div>
+              <p style="font-size:14px;color:var(--text-muted);margin-bottom:10px">${p.desc}</p>
+              <div style="font-size:13.5px;color:#e2e8f0;background:rgba(255,255,255,0.05);padding:9px 11px;border-radius:8px">💡 ${p.tip}</div>
+            </div>
+          `).join("")}
+        </div>
+        <div class="grid-2">
+          ${c2.saudiQuiz.map((q, qi) => {
+            const done = STATE.ch2Quiz[qi];
+            return `
+              <div class="ab-card">
+                <strong style="display:block;margin-bottom:10px;font-size:15.5px">${qi + 1}. ${q.q}</strong>
+                ${q.options.map((opt, oi) => `
+                  <button class="ab-choice ${done !== undefined && oi === q.answer ? "correct" : ""}" style="width:100%;margin-bottom:8px" onclick="STATE.ch2Quiz[${qi}]=(${oi}===${q.answer});renderApp()">${opt}</button>
+                `).join("")}
+                ${done !== undefined ? `<div class="feedback-box ${done ? "" : "warn"}">${done ? "✅ 回答正确！" : "❌ 注意避坑："} ${q.explain}</div>` : ""}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `
+    },
+    {
+      shortTitle: "第 2 章词汇发音卡",
+      guideEn: "Click '🔊 听发音' on each card and shadow the pronunciation — pay special attention to Iqama, Wasta, Onboarding, and Emergency Evacuation.",
+      guideCn: "",
+      goal: "Shadow all 8 Chapter 2 terms",
+      why: "Understand overseas HR & visa terminology",
+      render: () => `
+        <h2 style="margin-bottom:14px">🔊 第 2 章入职与海外派遣核心词汇（英美双音）</h2>
+        ${renderVocabDeck(c2.vocab)}
+      `
+    }
+  ];
+
+  return renderPagedChapter({
+    chKey: "ch2Step",
+    bannerImg: "assets/images/scene-solar-park.jpg",
+    eyebrow: "CHAPTER 02 · ONBOARDING TO SAUDI DEPARTURE",
+    chapterTitle: "第 2 章：入职 SinoPower 与沙特出征",
+    tasks,
+    nextView: "ch3",
+    nextLabel: "🎉 通关第 2 章，前往第 3 章（利雅得 & 印尼）"
+  });
+}
+
+function matchCh2Clause(idx) {
+  if (STATE.ch2ClauseSelectedFn === null) {
+    showToast("👆 请先选一个上方的公文功能标签，再点下方英文条款~");
+    return;
+  }
+  if (STATE.ch2ClauseSelectedFn === idx) {
+    STATE.ch2ClauseMatches[idx] = true;
+    STATE.ch2ClauseSelectedFn = null;
+    showToast("✅ 条款配对准确！");
+    renderApp();
+  } else {
+    showToast("💡 提示：confirm your assignment=通知，base salary shall be=薪酬，subject to=前提条件，sign and return=签字确认");
+  }
+}
+
+function checkCh2Email() {
+  const val = (document.getElementById("ch2EmailInput")?.value || "").trim();
+  const hasSalutation = /dear\s+ms\.?\s*chen/i.test(val);
+  const hasTopic = /(compensation|allowance|insurance|safety|family|briefing)/i.test(val);
+  const hasClose = /(sincerely|regards|respectfully)/i.test(val);
+  const fb = document.getElementById("ch2EmailFeedback");
+  if (hasSalutation && hasTopic && hasClose) {
+    STATE.ch2EmailDone = true;
+    fb.innerHTML = `<div class="feedback-box">✅ 非常规范！包含正式称呼 ✓、清晰商务问询要点 ✓、礼貌落款 ✓！</div>`;
+    updateProgressChip();
+    saveState();
+  } else {
+    fb.innerHTML = `<div class="feedback-box warn">检查清单：正式称呼 Dear Ms. Chen (${hasSalutation ? "✓" : "✗"}) · 薪酬/安全/保险/简报关键词 (${hasTopic ? "✓" : "✗"}) · 正式落款 Sincerely/Regards (${hasClose ? "✓" : "✗"})</div>`;
+  }
+}
+
+// ============================================================
+// CHAPTER 3 VIEW (7 FOCUSED SINGLE-TASK PAGES)
+// ============================================================
+function renderChapter3() {
+  const c3 = COURSE_DATA.chapter3;
+  const b = c3.indoLOIBuilder;
+  const assembled = [
+    b.options.opening[STATE.ch3LOIChoices.opening],
+    b.options.scope[STATE.ch3LOIChoices.scope],
+    b.options.commitment[STATE.ch3LOIChoices.commitment],
+    b.options.action[STATE.ch3LOIChoices.action]
+  ];
+  const allPro = Object.values(STATE.ch3LOIChoices).every(v => v === 0);
+
+  const tasks = [
+    {
+      shortTitle: "项目启动五步法",
+      guideEn: "Walk through Steps 01–05 below to see how a billion-dollar international EPC project evolves from Market Research to a signed NDA and Letter of Intent (LOI).",
+      guideCn: "",
+      goal: "Learn the 5-step BD pipeline & outputs",
+      why: "See the big picture beyond technical drawings",
+      render: () => `
+        <h2 style="margin-bottom:14px">🚀 国际工程项目初次接触五步法（From Opportunity to LOI）</h2>
+        <div class="timeline-grid">
+          ${c3.pipeline.map(p => `
+            <div class="timeline-card">
+              <span class="track-badge track-overseas">Step ${p.step}</span>
+              <span class="en-primary-gold">${p.title}</span>
+              <span class="cn-ref" style="color:#cbd5e1;font-weight:600">${p.cn}</span>
+              <span class="cn-ref">${p.desc}</span>
+              <div style="font-size:13px;color:var(--cyan);margin-top:8px">📄 Output: ${p.doc}</div>
+            </div>
+          `).join("")}
+        </div>
+      `
+    },
+    {
+      shortTitle: "五段式 LOI 拆解",
+      guideEn: "Read the 5 core clauses of SinoPower's Gulf Horizon Solar Park LOI below: Background → Intent → Scope → Commitments → Next Steps.",
+      guideCn: "",
+      goal: "Understand the 5-part LOI structure",
+      why: "Distinguish binding NDA vs. non-binding LOI",
+      render: () => `
+        <h2 style="margin-bottom:14px">📐 五段式合作意向函 (LOI) 黄金框架</h2>
+        <div class="grid-2">
+          ${c3.loiFramework.map(f => `
+            <div class="ab-card" style="margin:0">
+              <div class="eyebrow">${f.part}</div>
+              <p class="en-primary" style="font-size:16.5px;font-weight:600;margin-bottom:8px">"${f.clause}"</p>
+              <span class="cn-ref" style="color:var(--emerald)">💡 ${f.cn}：${f.tip}</span>
+            </div>
+          `).join("")}
+        </div>
+      `
+    },
+    {
+      shortTitle: "印尼高铁 LOI 组装工坊",
+      guideEn: "Act as BD Manager for Indonesia's Terra Arc High-Speed Corridor! Pick the formal, executive-grade English clause for each of the 4 sections on the left and watch the live LOI assemble on the right.",
+      guideCn: "在左侧 4 个模块中挑出更正式的英文条款，实时组装右侧印尼高铁 LOI（全对将自动点亮印尼站点！）。",
+      goal: "Assemble a 100% formal LOI & copy it / 组装满分 LOI 并点亮雅加达站",
+      why: "Master formal executive business writing / 对比秒懂高管级公文分寸",
+      render: () => `
+        <h2 style="margin-bottom:8px">🚄 组装印尼 Terra Arc 高铁合作意向函（PT TARI）</h2>
+        <p style="font-size:14px;color:var(--text-muted);margin-bottom:14px">收件人：${b.recipient} · 文号：${b.ref}</p>
+        <div class="grid-2">
+          <div>
+            ${["opening", "scope", "commitment", "action"].map((k, ki) => {
+              const titles = ["1. 开篇背景与意向 (Opening)", "2. 合作范围界定 (Scope)", "3. 保密、非约束与排他期 (Commitment)", "4. 下一步时间表 (Action)"];
+              return `
+                <div class="ab-card">
+                  <strong style="font-size:15px;color:var(--gold-bright)">${titles[ki]}</strong>
+                  <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
+                    ${b.options[k].map((opt, oi) => `
+                      <button class="ab-choice ${STATE.ch3LOIChoices[k] === oi ? (oi === 0 ? "correct" : "wrong") : ""}" onclick="STATE.ch3LOIChoices['${k}']=${oi};renderApp()">${opt}</button>
+                    `).join("")}
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+          <div>
+            <div class="resume-paper" style="font-size:13.5px">
+              <h3>LETTER OF INTENT</h3>
+              <div class="r-sub">${b.ref}<br/>To: ${b.recipient}<br/>Re: ${b.project}</div>
+              ${assembled.map((p, i) => `<p style="margin-bottom:10px"><strong>${i + 1}.</strong> ${p}</p>`).join("")}
+              <p style="margin-top:12px;border-top:1px solid #cbd5e1;padding-top:8px"><strong>For SinoPower Southeast Asia Regional Office</strong><br/>Liu Wei, BD Director</p>
+            </div>
+            <div class="feedback-box ${allPro ? "" : "warn"}" style="margin-top:12px;font-size:14.5px">
+              ${allPro ? "🏆 满分高管级 LOI！精确引用 NDA 文号、350 km/h EMU + CBTC 技术范围、90 天排他期与 14/60 天行动节点。" : "⚠️ 右侧预览中仍有过于口语化或缺乏法律保护的条款，请点击左侧修正！"}
+            </div>
+            <button class="btn btn-outline" style="margin-top:10px;width:100%" onclick="copyText(document.querySelector('.resume-paper').innerText, '完整英文 LOI 模板')">📋 一键复制这份 LOI 模板</button>
+          </div>
+        </div>
+      `
+    },
+    {
+      shortTitle: "剧场：利雅得高层拜访",
+      guideEn: "Listen to the Riyadh KAFD courtesy visit at GHEDC. Notice the Arabic coffee etiquette and strategic pitch, then switch on Role-Play ('我来演 张伟') to deliver the 'Three Core Strengths' yourself!",
+      guideCn: "先听利雅得高层拜访剧场，再点击【🎤 我来演 张伟】亲口演练“三大核心优势”的英文陈述！",
+      goal: "Practice pitching strengths & local content / 演练跨国高层商务推介口语",
+      why: "Speak with confidence and cultural respect / 学会不卑不亢的商务谈判",
+      render: () => renderDialogueTheater("ch3_s1")
+    },
+    {
+      shortTitle: "沙特商务礼仪快测",
+      guideEn: "Test your Saudi executive etiquette from the Riyadh meeting! Click the right answer for each of the 3 scenarios below to view explanations.",
+      guideCn: "",
+      goal: "Pass all 3 etiquette questions",
+      why: "Win trust through right-hand coffee & respect",
+      render: () => `
+        <h2 style="margin-bottom:14px">☕ 利雅得高层商务礼仪与谈判策略快测</h2>
+        <div class="grid-3">
+          ${c3.saudiEtiquetteQuiz.map((q, qi) => {
+            const done = STATE.ch3Etiquette[qi];
+            return `
+              <div class="ab-card" style="margin:0">
+                <strong style="display:block;margin-bottom:10px;font-size:15.5px">${qi + 1}. ${q.q}</strong>
+                ${q.options.map((opt, oi) => `
+                  <button class="ab-choice ${done !== undefined && oi === q.answer ? "correct" : ""}" style="width:100%;margin-bottom:8px" onclick="STATE.ch3Etiquette[${qi}]=(${oi}===${q.answer});renderApp()">${opt}</button>
+                `).join("")}
+                ${done !== undefined ? `<div class="feedback-box ${done ? "" : "warn"}">${q.explain}</div>` : ""}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `
+    },
+    {
+      shortTitle: "印尼高铁国家指南",
+      guideEn: "Explore the 6 Indonesia engineering & cultural cards below — from Ring of Fire volcanic terrain and Rukun harmony to Bapak/Ibu honorifics, Jam Karet, and KITAS visas.",
+      guideCn: "",
+      goal: "Learn all 6 Indonesia field essentials",
+      why: "Adapt smoothly across Middle East & SE Asia",
+      render: () => `
+        <section class="hero-banner" style="min-height:190px;margin-bottom:18px">
+          <img class="hero-bg" src="assets/images/scene-indonesia-rail.jpg" alt="Terra Arc High-Speed Corridor Indonesia" />
+          <div class="hero-scrim"></div>
+          <div class="hero-content" style="padding:20px">
+            <div class="eyebrow">COUNTRY GUIDE · INDONESIA (PT TARI)</div>
+            <h2 style="font-size:22px;margin-bottom:4px">印度尼西亚国家指南：Terra Arc 高铁走廊</h2>
+            <p style="font-size:14px;color:#cbd5e1">连接雅加达与西爪哇、350 km/h 全产业链标杆高铁工程</p>
+          </div>
+        </section>
+        <div class="grid-3">
+          ${c3.indonesiaGuide.map(g => `
+            <div class="ab-card" style="margin:0">
+              <div style="font-size:28px;margin-bottom:6px">${g.icon}</div>
+              <span class="en-primary-gold">${g.en}</span>
+              <span class="cn-ref" style="color:#cbd5e1;font-weight:600">${g.title}</span>
+              <span class="cn-ref">${g.desc}</span>
+            </div>
+          `).join("")}
+        </div>
+      `
+    },
+    {
+      shortTitle: "第 3 章商务词汇发音卡",
+      guideEn: "Click '🔊 听发音' on each card and repeat aloud. Note that in power engineering, 'Tariff' means electricity price — not customs duty!",
+      guideCn: "",
+      goal: "Practice all 8 Chapter 3 terms",
+      why: "Decode EPC tenders & PPA negotiations",
+      render: () => `
+        <h2 style="margin-bottom:14px">🔊 第 3 章国际工程商务与融资词汇（英美双音）</h2>
+        ${renderVocabDeck(c3.vocab)}
+      `
+    }
+  ];
+
+  return renderPagedChapter({
+    chKey: "ch3Step",
+    bannerImg: "assets/images/scene-riyadh-office.jpg",
+    eyebrow: "CHAPTER 03 · RIYADH GHEDC & JAKARTA PT TARI",
+    chapterTitle: "第 3 章：国际项目初访与商务破冰",
+    tasks,
+    nextView: "report",
+    nextLabel: "🏆 完成全部 3 章，查看我的能力雷达档案"
+  });
+}
+
+// ============================================================
+// COMPETENCY REPORT VIEW (6-AXIS SVG RADAR)
+// ============================================================
+function renderReport() {
+  const s = computeScores();
+  const axes = [
+    { label: "简历与公文", val: s.docsTotal },
+    { label: "LOI 意向函", val: s.c3LOI },
+    { label: "词汇与表达", val: s.vocabAndFluency },
+    { label: "剧场精听", val: s.listening },
+    { label: "跨文化智商", val: s.crossCultural },
+    { label: "危机与底线", val: s.crisis }
+  ];
+
+  const cx = 160, cy = 155, R = 105;
+  const pts = axes.map((a, i) => {
+    const angle = (Math.PI * 2 * i) / axes.length - Math.PI / 2;
+    const r = (Math.max(12, a.val) / 100) * R;
+    return `${(cx + r * Math.cos(angle)).toFixed(1)},${(cy + r * Math.sin(angle)).toFixed(1)}`;
+  }).join(" ");
+
+  const gridPolys = [0.33, 0.66, 1.0].map(scale => {
+    const gPts = axes.map((_, i) => {
+      const angle = (Math.PI * 2 * i) / axes.length - Math.PI / 2;
+      return `${(cx + R * scale * Math.cos(angle)).toFixed(1)},${(cy + R * scale * Math.sin(angle)).toFixed(1)}`;
+    }).join(" ");
+    return `<polygon points="${gPts}" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="1" />`;
+  }).join("");
+
+  const labelsSvg = axes.map((a, i) => {
+    const angle = (Math.PI * 2 * i) / axes.length - Math.PI / 2;
+    const lx = cx + (R + 28) * Math.cos(angle);
+    const ly = cy + (R + 20) * Math.sin(angle);
+    return `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="#cbd5e1" font-size="11.5" font-weight="700" text-anchor="middle">${a.label} ${a.val}%</text>`;
+  }).join("");
+
+  return `
+    <div class="card card-gold" style="margin-bottom:20px">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
+        <div>
+          <div class="eyebrow">GLOBAL ENGINEER COMPETENCY FILE · 1–3 章综合档案</div>
+          <h1 style="font-size:28px">海外工程师胜任力雷达报告</h1>
+          <p style="font-size:13.5px;color:var(--text-muted)">已精听神经语音句数：${STATE.playedLines.size} 句 · 当前口音偏好：${STATE.accent === "uk" ? "🇬🇧 英音 UK" : "🇺🇸 美音 US"}</p>
+        </div>
+        <div style="text-align:center;background:rgba(245,176,65,0.14);border:1px solid var(--gold);border-radius:14px;padding:12px 22px">
+          <div style="font-size:32px;font-weight:900;color:var(--gold-bright);line-height:1">${s.overall}</div>
+          <div style="font-size:11px;letter-spacing:0.1em;color:var(--text-muted)">OVERALL SCORE</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card radar-wrap">
+        <svg viewBox="0 0 320 310" width="320" height="310" aria-label="六维能力雷达图">
+          ${gridPolys}
+          <polygon points="${pts}" fill="rgba(245,176,65,0.32)" stroke="#fbbf24" stroke-width="2.5" />
+          ${labelsSvg}
+        </svg>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">SOPHOMORE STEM ROADMAP · 理工科大二 30 天跃升计划</div>
+        <h3 style="margin-bottom:12px">个性化行动清单</h3>
+        <div class="ab-card">
+          <strong style="color:var(--emerald)">Week 1 · 英文简历与项目量化</strong>
+          <p style="font-size:12.5px;color:var(--text-muted);margin-top:4px">将大一/大二课程设计或竞赛项目用“过去时动作动词 + 量化指标”改写为 1 页英文简历，杜绝照片与模糊形容词。</p>
+        </div>
+        <div class="ab-card">
+          <strong style="color:var(--cyan)">Week 2 · 英美双音跟读影子练习</strong>
+          <p style="font-size:12.5px;color:var(--text-muted);margin-top:4px">在 5 场剧场中切换 🇬🇧 英音与 🇺🇸 美音，以 1.0x 原速跟读李伟的 500 kW 项目问答与张伟的利雅得 3 大核心优势陈述。</p>
+        </div>
+        <div class="ab-card">
+          <strong style="color:var(--gold-bright)">Week 3–4 · 公文规范与跨文化敏感度</strong>
+          <p style="font-size:12.5px;color:var(--text-muted);margin-top:4px">熟记《海外派遣确认函》和五段式 LOI 句式，牢记沙特周日至周四工作制、安全红线不可谈判原则及印尼 Rukun 和谐文化。</p>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn btn-gold btn-sm" onclick="window.print()">🖨️ 打印 / 存为 PDF 档案</button>
+          ${(window.AUTH_STATE && AUTH_STATE.user && AUTH_STATE.user.role === "student") ? `<button class="btn btn-cyan btn-sm" onclick="exportMyStudyPacket()">📤 导出学习轨迹数据包发给老师</button>` : ""}
+          <button class="btn btn-outline btn-sm" onclick="navigateTo('home')">← 返回总览大厅</button>
+        </div>
+      </div>
+    </div>
+
+    ${(window.AUTH_STATE && AUTH_STATE.user && AUTH_STATE.user.role === "student") ? (() => {
+      const rec = ensureStudentRecord(AUTH_STATE.user.id);
+      const mistakes = Object.values(rec.mistakes || {});
+      return `
+        <div class="grid-2" style="margin-top:20px">
+          <div class="card">
+            <div class="eyebrow">MY MISTAKES & WEAK POINTS · 个人错题与难点本</div>
+            <h3 style="margin-bottom:10px">❌ 不会的题目记录 (${mistakes.length} 项)</h3>
+            ${mistakes.length ? mistakes.map(m => `
+              <div class="ab-card" style="padding:12px">
+                <strong>[${m.chapter}] ${m.title}</strong> <span style="color:var(--coral)">（${m.count} 次）</span>
+                <div style="font-size:13px;color:var(--text-muted);margin-top:4px">${m.hint}</div>
+              </div>
+            `).join("") : `<p style="color:var(--emerald)">太棒了，目前暂无错题！如遇难点可点击任务页的【❓ 标记不会】。</p>`}
+          </div>
+          <div class="card">
+            <div class="eyebrow">LEARNING TRAJECTORY · 学习轨迹与练习时长</div>
+            <h3 style="margin-bottom:10px">⏱️ 累计练习时长：${formatDuration(rec.totalSec)}</h3>
+            ${(rec.trajectory || []).slice(0, 10).map(t => `
+              <div style="font-size:13.5px;padding:6px 0;border-bottom:1px solid var(--border)">
+                <span style="color:var(--text-dim)">${t.time}</span> · <span style="color:var(--gold-bright)">[${t.chapter}]</span> ${t.action}
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    })() : ""}
+  `;
+}
+
+// Initial boot
+document.addEventListener("DOMContentLoaded", () => {
+  loadState();
+  setAccent(STATE.accent);
+  renderApp();
+  if (typeof renderAuthGate === "function") renderAuthGate();
+  if (typeof updateTopUserBar === "function") updateTopUserBar();
+  if (window.AUTH_STATE && AUTH_STATE.user && AUTH_STATE.user.role === "student") {
+    startPracticeTimer();
+  }
+});
