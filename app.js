@@ -39,6 +39,7 @@ const STATE = {
   ch3Etiquette: {},
   // Audio & student-centered learning features
   rolePlayScenes: {}, // { sceneId: boolean }
+  rolePlayBlind: {},  // { sceneId: boolean } false = 看着原句跟读(默认), true = 脱稿挑战(隐藏原句)
   revealedLines: {},  // { lineId: boolean }
   speechResults: {},  // { lineId: { text, hits, total } }
   recordingLineId: null,
@@ -290,6 +291,12 @@ function toggleRolePlay(sceneId) {
   const protagonist = sceneId.startsWith("ch3_") ? "张伟 (Zhang Wei)" : "李伟 (Li Wei)";
   ORAL_MEDIA.waitingLineId = null;
   showToast(on ? `🎤 已进入角色扮演模式！点【▶ 开始实战对练】，对手说完会自动停在 ${protagonist} 等你开口~` : "已切回普通精听剧场模式");
+  renderApp();
+}
+
+function toggleRolePlayBlind(sceneId) {
+  STATE.rolePlayBlind[sceneId] = !STATE.rolePlayBlind[sceneId];
+  showToast(STATE.rolePlayBlind[sceneId] ? "🚀 已切为【脱稿挑战】：隐藏原句，凭关键词自己说！" : "🌱 已切为【看着原句跟读】：一边看词一边练地道发音与流畅度！");
   renderApp();
 }
 
@@ -733,6 +740,7 @@ function continueRolePlayFrom(sceneId, startIdx) {
     return;
   }
   const isRolePlay = !!STATE.rolePlayScenes[sceneId];
+  const isBlind = !!STATE.rolePlayBlind[sceneId];
   const studentRole = sceneId.startsWith("ch3_") ? "zhang_wei" : "li_wei";
   STATE.autoPlaySceneId = sceneId;
   STATE.autoPlayIdx = startIdx;
@@ -875,6 +883,7 @@ function renderDialogueTheater(sceneId) {
   const scene = COURSE_DATA.dialogues[sceneId];
   const firstChar = COURSE_DATA.characters[scene.participants[0]];
   const isRolePlay = !!STATE.rolePlayScenes[sceneId];
+  const isBlind = !!STATE.rolePlayBlind[sceneId];
   const studentRole = sceneId.startsWith("ch3_") ? "zhang_wei" : "li_wei";
   const studentRoleName = studentRole === "zhang_wei" ? "张伟 (中东 BD 总监)" : "李伟 (海外工程师)";
 
@@ -911,7 +920,11 @@ function renderDialogueTheater(sceneId) {
 
           ${isMyTurn ? `
             <div class="user-turn-card ${ORAL_MEDIA.waitingLineId === line.id ? "waiting-turn" : ""}" onclick="event.stopPropagation()">
-              <div style="font-size:13px;color:var(--cyan);font-weight:700">🎯 轮到你开口！中文表达意图：${line.cn}</div>
+              <div style="font-size:13px;color:var(--cyan);font-weight:700;margin-bottom:6px">
+                🎯 轮到你开口！${isBlind ? "（🚀 脱稿模式：凭关键词说出英文）" : "（🌱 跟读学词模式：看着原句大声朗读，顺便记住专业词！）"}
+              </div>
+              ${(!isBlind || isRevealed) ? `<div class="line-en" style="margin-bottom:6px">${highlightEngineeringTerms(line.text)}</div>` : ""}
+              <div class="line-cn" style="margin-bottom:8px">${line.cn}</div>
               <div class="kw-chips">
                 ${kws.map(k => {
                   const hit = sr && sr.hits && sr.hits.includes(k);
@@ -919,16 +932,15 @@ function renderDialogueTheater(sceneId) {
                 }).join("")}
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap">
-                <button class="btn ${isRec ? "btn-gold" : "btn-cyan"} btn-sm" type="button" onclick="startSpeakingPractice('${line.id}', '${safeText}', '${sceneId}', '')">${isRec ? "⏹ 停止录音并立即评分" : "🎤 点击开始说英语 (实时打分+录音)"}</button>
+                <button class="btn ${isRec ? "btn-gold" : "btn-cyan"} btn-sm" type="button" onclick="startSpeakingPractice('${line.id}', '${safeText}', '${sceneId}', '')">${isRec ? "⏹ 停止录音并立即评分" : (isBlind ? "🎤 脱稿开口说英语" : "🎤 看着原句跟读打分")}</button>
                 <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('typed-wrap-${line.id}').classList.toggle('hidden')">✍️ 没麦克风/打字自测</button>
-                <button class="btn btn-outline btn-sm" type="button" onclick="toggleRevealLine('${line.id}')">${isRevealed ? "🙈 隐藏原句" : "👁️ 偷看地道原句"}</button>
+                ${isBlind ? `<button class="btn btn-outline btn-sm" type="button" onclick="toggleRevealLine('${line.id}')">${isRevealed ? "🙈 隐藏原句" : "👁️ 偷看原句"}</button>` : ""}
               </div>
               <div id="typed-wrap-${line.id}" class="hidden" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
                 <input id="typed-oral-${line.id}" type="text" class="rewrite-area" style="min-height:38px;flex:1" placeholder="输入你想说的英文句子，点右侧立刻出 0–100 分评语..." />
                 <button class="btn btn-gold btn-sm" type="button" onclick="submitTypedOralPractice('${line.id}', '${safeText}', '${sceneId}', '')">立即评分</button>
               </div>
               ${renderOralResultCard(line.id, sr, sceneId, idx + 1)}
-              ${isRevealed ? `<div class="line-en" style="margin-top:8px">${highlightEngineeringTerms(line.text)}</div>` : ""}
             </div>
           ` : `
             <div class="line-en">${highlightEngineeringTerms(line.text)}</div>
@@ -960,12 +972,19 @@ function renderDialogueTheater(sceneId) {
 
       <div class="roleplay-banner">
         <div>
-          <strong>🎭 专为学生设计的“开口练”模式：</strong>
-          <span style="color:var(--text-muted)">开启后将隐藏 <strong>${studentRoleName}</strong> 的台词，给出英文关键词提示，帮你从“只听不说”进阶到“敢开口表达”！</span>
+          <strong>🎭 推荐两步练法：</strong>
+          <span style="color:var(--text-muted)"><strong>Step 1</strong> 先精听对话、点黄色术语学词汇 → <strong>Step 2</strong> 点右侧开启角色扮演，先【🌱 看着原句跟读】拿高分，熟了再切【🚀 脱稿挑战】！</span>
         </div>
-        <button class="btn ${isRolePlay ? "btn-cyan" : "btn-outline"} btn-sm" onclick="toggleRolePlay('${sceneId}')">
-          ${isRolePlay ? "✓ 角色扮演中（点此退出）" : `🎤 我来演 ${studentRoleName.split(" ")[0]}`}
-        </button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          ${isRolePlay ? `
+            <button class="btn ${isBlind ? "btn-gold" : "btn-outline"} btn-sm" onclick="toggleRolePlayBlind('${sceneId}')">
+              ${isBlind ? "🚀 脱稿挑战中（切回跟读）" : "🌱 看着原句跟读中（切脱稿）"}
+            </button>
+          ` : ""}
+          <button class="btn ${isRolePlay ? "btn-cyan" : "btn-outline"} btn-sm" onclick="toggleRolePlay('${sceneId}')">
+            ${isRolePlay ? "✓ 角色扮演中（退出）" : `🎤 我来演 ${studentRoleName.split(" ")[0]}`}
+          </button>
+        </div>
       </div>
 
       <div class="theater-toolbar">
