@@ -31,6 +31,13 @@
       </nav>
 
       <div class="topbar-controls">
+        <select id="topMajorSelect" class="major-select" onchange="setMajorTrack(this.value)" title="切换所属工程专业大类">
+          <option value="energy">⚡ 电气能源类</option>
+          <option value="mech">⚙️ 机械智造仪器类</option>
+          <option value="civil">🏗️ 土木建造工管类</option>
+          <option value="chem">🧪 环境化工制药类</option>
+          <option value="media">📦 印包数媒工程类</option>
+        </select>
         <div class="accent-switcher" title="切换英式/美式地道真人神经语音">
           <button class="accent-btn active" id="btnAccentUK" onclick="setAccent('uk')">🇬🇧 英音 UK</button>
           <button class="accent-btn" id="btnAccentUS" onclick="setAccent('us')">🇺🇸 美音 US</button>
@@ -96,6 +103,7 @@
   </footer>
 
   <script src="data/course-data.js"></script>
+  <script src="data/major-tracks.js"></script>
   <script src="auth-analytics.js"></script>
   <script src="app.js"></script>
 </body>

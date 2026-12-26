@@ -4,6 +4,8 @@
 const STATE = {
   view: "home",
   accent: "uk", // "uk" | "us"
+  majorTrack: "energy", // "energy" | "mech" | "civil" | "chem" | "media"
+  rewriteMode: "major", // "major" | "common"
   speed: 1.0,
   hideCn: false,
   selectedMapNode: "beijing", // "beijing" | "jeddah" | "riyadh" | "jakarta"
@@ -60,6 +62,7 @@ function saveState() {
   try {
     const payload = {
       accent: STATE.accent,
+      majorTrack: STATE.majorTrack,
       litOverrides: STATE.litOverrides,
       playedLines: Array.from(STATE.playedLines),
       ch1Order: STATE.ch1Order,
@@ -115,6 +118,7 @@ function loadState() {
     if (!raw) return;
     const data = JSON.parse(raw);
     if (data.accent) STATE.accent = data.accent;
+    if (data.majorTrack && window.MAJOR_TRACKS && MAJOR_TRACKS[data.majorTrack]) STATE.majorTrack = data.majorTrack;
     if (data.litOverrides) STATE.litOverrides = data.litOverrides;
     if (Array.isArray(data.playedLines)) STATE.playedLines = new Set(data.playedLines);
     if (Array.isArray(data.ch1Order)) STATE.ch1Order = data.ch1Order;
@@ -331,6 +335,107 @@ function startSpeakingPractice(lineId, targetText) {
 // ============================================================
 // NEURAL AUDIO ENGINE (Pre-generated Edge Neural MP3 UK & US)
 // ============================================================
+function getCurrentMajor() {
+  return (window.MAJOR_TRACKS && MAJOR_TRACKS[STATE.majorTrack]) || (window.MAJOR_TRACKS && MAJOR_TRACKS.energy);
+}
+
+function setMajorTrack(trackId, silent) {
+  if (!window.MAJOR_TRACKS || !MAJOR_TRACKS[trackId]) return;
+  STATE.majorTrack = trackId;
+  const sel = document.getElementById("topMajorSelect");
+  if (sel) sel.value = trackId;
+  saveState();
+  if (!silent && window.showToast) {
+    const m = MAJOR_TRACKS[trackId];
+    showToast(`${m.icon} 已切换为【${m.name}】赛道：简历生成、改写题、专业面试追问与词汇已同步定制！`);
+  }
+  if (!silent && window.recordTrajectory) {
+    recordTrajectory(`切换专业赛道：${MAJOR_TRACKS[trackId].name}`, "MAJOR");
+  }
+  if (!silent) renderApp();
+}
+
+function speakTextFallback(text, speakerName) {
+  stopAllAudio();
+  if (!window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = STATE.accent === "uk" ? "en-GB" : "en-US";
+  u.rate = STATE.speed;
+  const voices = window.speechSynthesis.getVoices() || [];
+  const preferred = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(STATE.accent === "uk" ? "en-gb" : "en-us"));
+  if (preferred) u.voice = preferred;
+  window.speechSynthesis.speak(u);
+  if (window.showToast && speakerName) showToast(`🔊 正在朗读 ${speakerName}（${STATE.accent === "uk" ? "英音 UK" : "美音 US"}）`);
+}
+
+function renderMajorFollowUp(chKey) {
+  const m = getCurrentMajor();
+  if (!m || !m.oralFollowUp || !m.oralFollowUp[chKey]) return "";
+  const fu = m.oralFollowUp[chKey];
+  const interviewer = COURSE_DATA.characters[fu.interviewer] || COURSE_DATA.characters.dr_zhang;
+  const lid = `major_fu_${m.id}_${chKey}`;
+  const sr = STATE.speechResults[lid];
+  const isRec = STATE.recordingLineId === lid;
+  const isRev = !!STATE.revealedLines[lid];
+  const safeQ = fu.question.replace(/'/g, "\\'");
+  const safeM = fu.model.replace(/'/g, "\\'");
+
+  return `
+    <div class="major-followup-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <div class="eyebrow" style="margin:0">${m.icon} MAJOR-SPECIFIC ORAL FOLLOW-UP · ${m.name}专属加试追问</div>
+        <span class="meta-tag">${m.classes}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+        <img src="${interviewer.avatar}" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)" alt="${interviewer.name}" />
+        <div style="flex:1">
+          <div style="font-size:13px;color:var(--gold-bright);font-weight:700">${interviewer.name} (${interviewer.cnName}) asks you:</div>
+          <div class="en-primary" style="font-size:16.5px;margin-top:2px">"${fu.question}"</div>
+        </div>
+        <button class="play-line-btn" onclick="speakTextFallback('${safeQ}', '${interviewer.name}')">🔊 听提问</button>
+      </div>
+      <div class="cn-ref" style="margin-bottom:8px">💡 答题思路：${fu.cnHint}</div>
+      <div class="kw-chips">
+        ${fu.keywords.map(k => {
+          const hit = sr && sr.hits && sr.hits.some(h => h.toLowerCase().includes(k.toLowerCase().split(" ")[0]));
+          return `<span class="kw-chip ${hit ? "hit" : ""}">${hit ? "✓ " : ""}${k}</span>`;
+        }).join("")}
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-cyan btn-sm" onclick="startSpeakingPractice('${lid}', '${safeM}')">${isRec ? "🎙️ 正在聆听..." : "🎤 开口回答本专业追问"}</button>
+        <button class="btn btn-outline btn-sm" onclick="toggleRevealLine('${lid}')">${isRev ? "🙈 隐藏高分示范" : "👁️ 查看高分英文示范"}</button>
+        <button class="btn btn-outline btn-sm" onclick="speakTextFallback('${safeM}', 'Model Answer')">🔊 听示范朗读</button>
+        <button class="star-btn" onclick="toggleStarPhrase('${lid}', '${safeM}', '${m.name}专属面试加试回答', '${m.icon} ${m.shortName}')">☆ 收藏到口袋本</button>
+      </div>
+      ${sr ? `<div class="speech-transcript"><strong>你的口语识别：</strong>"${sr.text}"</div>` : ""}
+      ${isRev ? `<div class="feedback-box" style="margin-top:10px;font-size:15px"><strong>Model Answer (${m.shortName}):</strong><br/>${fu.model}</div>` : ""}
+    </div>
+  `;
+}
+
+function renderMajorVocabSection() {
+  const m = getCurrentMajor();
+  if (!m || !m.vocab) return "";
+  return `
+    <div style="margin-top:26px;padding-top:20px;border-top:1px dashed var(--border-gold)">
+      <div class="eyebrow">${m.icon} MAJOR-SPECIFIC VOCABULARY · ${m.name}专属高频词</div>
+      <h3 style="margin-bottom:12px">${m.icon} ${m.shortName}专属工程核心词（${m.classes}）</h3>
+      <div class="vocab-grid">
+        ${m.vocab.map(v => `
+          <div class="vocab-card" style="border-color:var(--border-gold)">
+            <div class="vocab-top">
+              <span class="vocab-en">${v.en}</span>
+              <button class="play-line-btn" onclick="speakTextFallback('${v.en.replace(/'/g, "\\'")}', '${v.en.replace(/'/g, "\\'")}')">🔊 听发音</button>
+            </div>
+            <div class="vocab-cn">${v.cn}</div>
+            <div class="vocab-note">${v.note}</div>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+  `;
+}
+
 function setAccent(accent) {
   STATE.accent = accent;
   saveState();
@@ -1048,6 +1153,23 @@ function renderHome() {
 
     <div class="section-heading">
       <div>
+        <h2>🎓 选择你的所属工程专业大类（共通必学 + 本专业特色定制）</h2>
+        <p>所有大类共享海外求职、入职、商务核心内容，同时在简历生成器、改写题、专业面试追问与词汇包中融入本专业特色！</p>
+      </div>
+    </div>
+
+    <div class="major-track-bar">
+      ${Object.values(window.MAJOR_TRACKS || {}).map(m => `
+        <button class="major-pill-card ${STATE.majorTrack === m.id ? "active" : ""}" onclick="setMajorTrack('${m.id}')">
+          <div style="font-size:16px;font-weight:800;color:${STATE.majorTrack === m.id ? "#fde68a" : "#ffffff"}">${m.icon} ${m.name}</div>
+          <div style="font-size:12px;color:var(--cyan);margin-top:3px">${m.enName}</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:5px">涵盖：${m.classes}</div>
+        </button>
+      `).join("")}
+    </div>
+
+    <div class="section-heading">
+      <div>
         <h2>🗺️ 三大核心章节快速入口</h2>
         <p>覆盖沙特 Gulf Horizon Solar Park (2.6 GW) 与印尼 Terra Arc High-Speed Corridor 两大旗舰工程 · 综合进度 ${s.overall}%</p>
       </div>
@@ -1199,9 +1321,19 @@ function renderPagedChapter({ chKey, bannerImg, eyebrow, chapterTitle, tasks, ne
 // ============================================================
 // CHAPTER 1 VIEW (11 FOCUSED SINGLE-TASK PAGES)
 // ============================================================
+function getActiveBulletBuilder() {
+  const m = getCurrentMajor();
+  const base = COURSE_DATA.chapter1.bulletBuilder;
+  if (!m || !m.starBuilder) return base;
+  return Object.assign({}, m.starBuilder, { Conduct: base.Conduct, Collaborate: base.Collaborate });
+}
+
 function renderChapter1() {
   const c1 = COURSE_DATA.chapter1;
-  const verbData = c1.bulletBuilder[STATE.ch1Verb];
+  const curMajor = getCurrentMajor();
+  const activeBuilder = getActiveBulletBuilder();
+  if (!activeBuilder[STATE.ch1Verb]) STATE.ch1Verb = "Design";
+  const verbData = activeBuilder[STATE.ch1Verb];
   const slotKeys = Object.keys(verbData.slots);
   const defaultPreview = buildPreviewBullet();
 
@@ -1246,11 +1378,12 @@ function renderChapter1() {
           <div>
             <h2 style="margin-bottom:10px">② STAR 量化工程句生成器</h2>
             <div class="subtabs" style="margin-bottom:12px">
-              ${Object.keys(c1.bulletBuilder).map(v => `
+              ${Object.keys(activeBuilder).map(v => `
                 <button class="subtab ${STATE.ch1Verb === v ? "active" : ""}" onclick="STATE.ch1Verb='${v}';renderApp()">${v}</button>
               `).join("")}
             </div>
-            <p style="font-size:14px;color:var(--gold-bright);margin-bottom:10px">句式公式：<code>${verbData.formula}</code></p>
+            <p style="font-size:13.5px;color:var(--cyan);margin-bottom:6px">${curMajor.icon} 当前已加载【${curMajor.name}】专属工程词库（可在顶部随时切换大类）</p>
+            <p style="font-size:14px;color:var(--gold-bright);margin-bottom:10px">Formula: <code>${verbData.formula}</code></p>
             <div class="slot-grid">
               ${slotKeys.map(k => `
                 <div class="slot-box">
@@ -1273,8 +1406,12 @@ function renderChapter1() {
               <h3>LI WEI</h3>
               <div class="r-sub">MSc Engineering Candidate · Renewable Energy & PV Systems · Beijing, China</div>
               <div class="r-sec">
-                <div class="r-sec-title">Career Objective</div>
-                <p>Overseas PV Engineer at SinoPower — focusing on the <strong>Gulf Horizon Solar Park (2.6 GW)</strong>, Saudi Arabia.</p>
+                <div class="r-sec-title">Career Objective (${curMajor.shortName})</div>
+                <p><strong>${curMajor.targetRole}</strong> at SinoPower — focusing on the <strong>Gulf Horizon Solar Park (2.6 GW)</strong> & global EPC projects.</p>
+              </div>
+              <div class="r-sec">
+                <div class="r-sec-title">Technical Skills (${curMajor.shortName})</div>
+                <p>${curMajor.cvSkills}</p>
               </div>
               <div class="r-sec">
                 <div class="r-sec-title">Project & R&D Bullets (已收入 ${STATE.ch1SavedBullets.length} 条)</div>
@@ -1388,25 +1525,38 @@ function renderChapter1() {
       guideCn: "根据真实素材帮王浩改写弱稿（用过去时强动词 + 量化数字），点击【实时检测】并对照范文。",
       goal: "Pass the Verb + Metric auto-check / 通过强动词与数字检测",
       why: "Practice writing real engineering bullets / 动笔练出专业英文描述",
-      render: () => `
-        <h2 style="margin-bottom:12px">⑦ 实战改写：拯救候选人王浩的简历描述</h2>
-        <div class="ab-card">
-          <div style="font-size:13.5px;color:var(--coral);font-weight:700;margin-bottom:4px">❌ 原始弱稿：</div>
-          <p style="font-style:italic;color:#e2e8f0;font-size:15.5px">"I did some solar projects in university. I was on a team that built a solar system on the school roof. It worked okay. I also did an internship at a solar company where I tested some panels."</p>
-          <div style="font-size:14px;color:var(--cyan);margin-top:10px">📌 <strong>真实背景素材：</strong>300 kW rooftop PV · team of 4 · electrical design lead · PVsyst · PR 81.2% · Trina Solar 3-month internship · flash testing & EL imaging of 180+ samples · IEC 61215 · saved RMB 500,000.</div>
-        </div>
-        <textarea class="rewrite-area" id="ch1RewriteInput" style="font-size:15.5px" placeholder="试试这样写：Led electrical design for a 4-person team on a 300 kW rooftop PV system..."></textarea>
-        <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
-          <button class="btn btn-gold" onclick="checkCh1Rewrite()">🔍 实时检测动词与量化数字</button>
-          <button class="btn btn-outline" onclick="document.getElementById('ch1ModelBox').classList.toggle('hidden')">👁️ 查看高分范文</button>
-        </div>
-        <div id="ch1RewriteFeedback"></div>
-        <div id="ch1ModelBox" class="feedback-box hidden" style="margin-top:12px;font-size:15px">
-          <strong>🏆 高分参考改写：</strong><br/>
-          • <em>Led</em> electrical design for a 4-person team on a 300 kW campus rooftop PV system using PVsyst and AutoCAD, achieving a measured PR of 81.2% (June 2024).<br/>
-          • <em>Conducted</em> IEC 61215 flash testing and EL imaging on 180+ PV module samples at Trina Solar, identifying a soldering defect that saved RMB 500,000.
-        </div>
-      `
+      render: () => {
+        const isMajor = STATE.rewriteMode === "major" && curMajor && curMajor.rewriteExercise;
+        const rx = isMajor ? curMajor.rewriteExercise : {
+          title: "☀️ 通用光伏案例：拯救候选人王浩的简历描述",
+          weakDraft: "I did some solar projects in university. I was on a team that built a solar system on the school roof. It worked okay. I also did an internship at a solar company where I tested some panels.",
+          facts: "300 kW rooftop PV · team of 4 · electrical design lead · PVsyst · PR 81.2% · Trina Solar 3-month internship · flash testing & EL imaging of 180+ samples · IEC 61215 · saved RMB 500,000.",
+          modelAnswer: "• Led electrical design for a 4-person team on a 300 kW campus rooftop PV system using PVsyst and AutoCAD, achieving a measured PR of 81.2% (June 2024).<br/>• Conducted IEC 61215 flash testing and EL imaging on 180+ PV module samples at Trina Solar, identifying a soldering defect that saved RMB 500,000."
+        };
+        return `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+            <h2>⑦ ${rx.title}</h2>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-sm ${isMajor ? "btn-gold" : "btn-outline"}" onclick="STATE.rewriteMode='major';renderApp()">${curMajor.icon} 本专业专属题</button>
+              <button class="btn btn-sm ${!isMajor ? "btn-gold" : "btn-outline"}" onclick="STATE.rewriteMode='common';renderApp()">☀️ 通用光伏案例</button>
+            </div>
+          </div>
+          <div class="ab-card">
+            <div style="font-size:13.5px;color:var(--coral);font-weight:700;margin-bottom:4px">❌ Weak Draft:</div>
+            <p style="font-style:italic;color:#e2e8f0;font-size:15.5px">"${rx.weakDraft}"</p>
+            <div style="font-size:14px;color:var(--cyan);margin-top:10px">📌 <strong>Project Facts:</strong> ${rx.facts}</div>
+          </div>
+          <textarea class="rewrite-area" id="ch1RewriteInput" style="font-size:15.5px" placeholder="Rewrite using past-tense Action Verbs (Led / Designed / Modeled / Engineered) + quantified metrics..."></textarea>
+          <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+            <button class="btn btn-gold" onclick="checkCh1Rewrite()">🔍 实时检测动词与量化数字</button>
+            <button class="btn btn-outline" onclick="document.getElementById('ch1ModelBox').classList.toggle('hidden')">👁️ 查看高分范文</button>
+          </div>
+          <div id="ch1RewriteFeedback"></div>
+          <div id="ch1ModelBox" class="feedback-box hidden" style="margin-top:12px;font-size:15px">
+            <strong>🏆 Model Answer:</strong><br/>${rx.modelAnswer}
+          </div>
+        `;
+      }
     },
     {
       shortTitle: "剧场一：校招三对一面试",
@@ -1414,7 +1564,7 @@ function renderChapter1() {
       guideCn: "先听英美双音面试对话（点黄色下划线术语即查释义），熟悉后务必开启【🎤 我来演 李伟】开口练！",
       goal: "Listen & practice speaking as Li Wei / 精听并完成角色扮演开口练",
       why: "Master technical Q&A & self-introduction / 攻克校招英文技术面试",
-      render: () => renderDialogueTheater("ch1_s1")
+      render: () => `${renderDialogueTheater("ch1_s1")}${renderMajorFollowUp("ch1")}`
     },
     {
       shortTitle: "剧场二：海外派遣终面",
@@ -1478,8 +1628,9 @@ function renderChapter1() {
       goal: "Practice all 8 Chapter 1 terms",
       why: "Sound accurate and confident with PV terms",
       render: () => `
-        <h2 style="margin-bottom:14px">🔊 第 1 章高频工程求职词汇（英美双音）</h2>
+        <h2 style="margin-bottom:14px">🔊 Chapter 1 Core Vocabulary（全专业共通核心词 · 英美双音）</h2>
         ${renderVocabDeck(c1.vocab)}
+        ${renderMajorVocabSection()}
       `
     }
   ];
@@ -1516,7 +1667,8 @@ function checkCh1Order() {
 
 function buildPreviewBullet() {
   const v = STATE.ch1Verb;
-  const slots = COURSE_DATA.chapter1.bulletBuilder[v].slots;
+  const builder = getActiveBulletBuilder();
+  const slots = (builder[v] || builder.Design).slots;
   const getVal = k => {
     const el = document.getElementById(`slot_${k}`);
     return el ? el.value : slots[k][0];
@@ -1737,7 +1889,7 @@ function renderChapter2() {
       guideCn: "先听入职首日与导师刘文军的对话，再开启【🎤 我来演 李伟】练习新人自我介绍与向导师请教。",
       goal: "Practice orientation & mentorship Q&A / 练会入职破冰与请教口语",
       why: "Build rapport with senior mentors from Day 1 / 第一天就赢得导师好感",
-      render: () => renderDialogueTheater("ch2_s1")
+      render: () => `${renderDialogueTheater("ch2_s1")}${renderMajorFollowUp("ch2")}`
     },
     {
       shortTitle: "剧场二：沙特行前简报会",
@@ -1789,8 +1941,9 @@ function renderChapter2() {
       goal: "Shadow all 8 Chapter 2 terms",
       why: "Understand overseas HR & visa terminology",
       render: () => `
-        <h2 style="margin-bottom:14px">🔊 第 2 章入职与海外派遣核心词汇（英美双音）</h2>
+        <h2 style="margin-bottom:14px">🔊 Chapter 2 Core Vocabulary（全专业共通核心词 · 英美双音）</h2>
         ${renderVocabDeck(c2.vocab)}
+        ${renderMajorVocabSection()}
       `
     }
   ];
@@ -1938,7 +2091,7 @@ function renderChapter3() {
       guideCn: "先听利雅得高层拜访剧场，再点击【🎤 我来演 张伟】亲口演练“三大核心优势”的英文陈述！",
       goal: "Practice pitching strengths & local content / 演练跨国高层商务推介口语",
       why: "Speak with confidence and cultural respect / 学会不卑不亢的商务谈判",
-      render: () => renderDialogueTheater("ch3_s1")
+      render: () => `${renderDialogueTheater("ch3_s1")}${renderMajorFollowUp("ch3")}`
     },
     {
       shortTitle: "沙特商务礼仪快测",
@@ -1999,8 +2152,9 @@ function renderChapter3() {
       goal: "Practice all 8 Chapter 3 terms",
       why: "Decode EPC tenders & PPA negotiations",
       render: () => `
-        <h2 style="margin-bottom:14px">🔊 第 3 章国际工程商务与融资词汇（英美双音）</h2>
+        <h2 style="margin-bottom:14px">🔊 Chapter 3 Core Vocabulary（全专业共通核心词 · 英美双音）</h2>
         ${renderVocabDeck(c3.vocab)}
+        ${renderMajorVocabSection()}
       `
     }
   ];
@@ -2133,6 +2287,8 @@ function renderReport() {
 document.addEventListener("DOMContentLoaded", () => {
   loadState();
   setAccent(STATE.accent);
+  const sel = document.getElementById("topMajorSelect");
+  if (sel) sel.value = STATE.majorTrack;
   renderApp();
   if (typeof renderAuthGate === "function") renderAuthGate();
   if (typeof updateTopUserBar === "function") updateTopUserBar();

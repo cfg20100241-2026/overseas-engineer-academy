@@ -275,10 +275,23 @@ function renderAuthGate() {
             <input id="authNameInput" type="text" required placeholder="${isStu ? "例如：张明" : "例如：王老师"}" />
           </div>
 
+          ${isStu ? `
+            <div class="auth-field">
+              <label>所属工程专业大类 (Engineering Track)</label>
+              <select id="authMajorInput" style="width:100%;background:#081224;border:1px solid var(--border);border-radius:10px;padding:11px 13px;color:#fff;font-size:14.5px;font-family:inherit">
+                <option value="energy">⚡ 电气与能源动力类（电气/电网/储能/能源/能动/应物）</option>
+                <option value="mech">⚙️ 机械、智造、车辆与仪器类（机械/机卓/智造/车辆/仪器/力学）</option>
+                <option value="civil">🏗️ 土木、建造、水利与工程管理类（土木/智建/建筑/城地/水文/工管/工卓）</option>
+                <option value="chem">🧪 环境、化工与制药工程类（环境/给排水/化工/制药）</option>
+                <option value="media">📦 印刷、包装与数字媒体工程类（印卓/包装/数字媒体）</option>
+              </select>
+            </div>
+          ` : ""}
+
           ${isStu && isReg ? `
             <div class="auth-field">
-              <label>班级 / 专业 (Class & Major)</label>
-              <input id="authClassInput" type="text" placeholder="例如：新能源2401" />
+              <label>班级 (Class)</label>
+              <input id="authClassInput" type="text" placeholder="例如：机253 / 电气251 / 土木252" />
             </div>
           ` : ""}
 
@@ -333,6 +346,7 @@ function handleAuthSubmit(e) {
   }
 
   if (AUTH_STATE.gateRole === "student") {
+    const selectedMajor = document.getElementById("authMajorInput")?.value || "energy";
     const found = AUTH_STATE.db.roster.find(r => r.id === id && r.name === name);
     if (AUTH_STATE.gateMode === "login") {
       if (AUTH_STATE.db.whitelistOnly && !found) {
@@ -343,18 +357,20 @@ function handleAuthSubmit(e) {
         showAuthError("该学号尚未注册，请切换到【学生注册】完成首次登记。");
         return;
       }
-      loginAsUser({ role: "student", id: found.id, name: found.name, className: found.className, major: found.major });
+      const detected = selectedMajor || (window.detectMajorFromClass ? detectMajorFromClass(found.className, found.major) : "energy");
+      loginAsUser({ role: "student", id: found.id, name: found.name, className: found.className, major: found.major, majorTrack: detected });
     } else {
       if (AUTH_STATE.db.whitelistOnly && !found) {
         showAuthError("当前已开启【仅限名单内学生登录】，请让老师在后台导入您的学号与姓名，或关闭白名单限制。");
         return;
       }
       const className = (document.getElementById("authClassInput")?.value || "").trim() || "理工大二班";
+      const trackObj = window.MAJOR_TRACKS && MAJOR_TRACKS[selectedMajor];
       if (!found) {
-        AUTH_STATE.db.roster.push({ id, name, className, major: "理工科" });
+        AUTH_STATE.db.roster.push({ id, name, className, major: trackObj ? trackObj.name : "理工科", majorTrack: selectedMajor });
         saveAuthDB();
       }
-      loginAsUser({ role: "student", id, name, className, major: "理工科" });
+      loginAsUser({ role: "student", id, name, className, major: trackObj ? trackObj.name : "理工科", majorTrack: selectedMajor });
     }
   } else {
     const pass = (document.getElementById("authPassInput")?.value || "").trim();
@@ -382,6 +398,7 @@ function loginAsUser(userObj) {
     ensureStudentRecord(userObj.id);
     recordTrajectory("登录海外工程师实战沙盘", "LOGIN");
     if (typeof loadStateForUser === "function") loadStateForUser(userObj.id);
+    if (userObj.majorTrack && typeof setMajorTrack === "function") setMajorTrack(userObj.majorTrack, true);
     startPracticeTimer();
   }
   renderAuthGate();

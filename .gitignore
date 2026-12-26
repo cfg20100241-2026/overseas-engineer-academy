@@ -1,0 +1,7 @@
+# Ignore any unrelated personal documents placed in workspace
+*.docx
+*.xlsx
+*.pdf
+*.pptx
+*调研资料*/
+*论文*

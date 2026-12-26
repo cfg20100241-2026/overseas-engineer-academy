@@ -127,6 +127,56 @@ html, body {
   padding: 3px;
 }
 
+.major-select {
+  background: rgba(245, 176, 65, 0.14);
+  border: 1px solid var(--border-gold);
+  color: #fde68a;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.major-select option {
+  background: #0d1a33;
+  color: #f8fafc;
+}
+
+.major-track-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.major-pill-card {
+  text-align: left;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 14px;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.major-pill-card:hover { border-color: var(--cyan); transform: translateY(-2px); }
+.major-pill-card.active {
+  background: linear-gradient(135deg, rgba(245, 176, 65, 0.18), rgba(56, 189, 248, 0.12));
+  border-color: var(--gold);
+  box-shadow: 0 6px 20px rgba(245, 176, 65, 0.2);
+}
+
+.major-followup-card {
+  margin-top: 20px;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.11), rgba(245, 176, 65, 0.1));
+  border: 1px solid var(--border-gold);
+  border-radius: 18px;
+  padding: 20px;
+}
+
 .accent-btn {
   background: transparent;
   border: none;
