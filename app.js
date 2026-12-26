@@ -294,6 +294,10 @@ function toggleRolePlay(sceneId) {
   renderApp();
 }
 
+function isHeavyPVJargonLine(text) {
+  return /\b(mono-PERC|MPPT|PVsyst|bifacial|aerosol|derating|string sizing|sub-arrays|inverters|soiling|550 W|380 kV)\b/i.test(text || "");
+}
+
 function toggleRolePlayBlind(sceneId) {
   STATE.rolePlayBlind[sceneId] = !STATE.rolePlayBlind[sceneId];
   showToast(STATE.rolePlayBlind[sceneId] ? "🚀 已切为【脱稿挑战】：隐藏原句，凭关键词自己说！" : "🌱 已切为【看着原句跟读】：一边看词一边练地道发音与流畅度！");
@@ -896,6 +900,9 @@ function renderDialogueTheater(sceneId) {
     const c = COURSE_DATA.characters[line.speaker];
     const isMyTurn = isRolePlay && line.speaker === studentRole;
     const isRevealed = !!STATE.revealedLines[line.id];
+    const isJargon = isHeavyPVJargonLine(line.text);
+    const isNonEnergyJargon = isJargon && STATE.majorTrack !== "energy";
+    const hideSentence = isBlind && !isNonEnergyJargon && !isRevealed;
     const isStarred = STATE.phrasebook.some(x => x.id === line.id);
     const kws = extractKeywords(line.text);
     const sr = STATE.speechResults[line.id];
@@ -920,10 +927,15 @@ function renderDialogueTheater(sceneId) {
 
           ${isMyTurn ? `
             <div class="user-turn-card ${ORAL_MEDIA.waitingLineId === line.id ? "waiting-turn" : ""}" onclick="event.stopPropagation()">
-              <div style="font-size:13px;color:var(--cyan);font-weight:700;margin-bottom:6px">
-                🎯 轮到你开口！${isBlind ? "（🚀 脱稿模式：凭关键词说出英文）" : "（🌱 跟读学词模式：看着原句大声朗读，顺便记住专业词！）"}
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+                <span style="font-size:13px;color:var(--cyan);font-weight:700">
+                  🎯 轮到你开口！${hideSentence ? "（🚀 脱稿模式：凭关键词说出英文）" : "（🌱 跟读模式：看着原句大声朗读）"}
+                </span>
+                <span class="meta-tag" style="font-size:11.5px;border-color:${isJargon ? "var(--cyan)" : "var(--gold)"};color:${isJargon ? "#bae6fd" : "#fde68a"}">
+                  ${isJargon ? "📘 行业术语案例句（非光伏专业跟读学词即可）" : "🎯 通用职场必练句（全专业核心掌握）"}
+                </span>
               </div>
-              ${(!isBlind || isRevealed) ? `<div class="line-en" style="margin-bottom:6px">${highlightEngineeringTerms(line.text)}</div>` : ""}
+              ${!hideSentence ? `<div class="line-en" style="margin-bottom:6px">${highlightEngineeringTerms(line.text)}</div>` : ""}
               <div class="line-cn" style="margin-bottom:8px">${line.cn}</div>
               <div class="kw-chips">
                 ${kws.map(k => {
@@ -932,9 +944,9 @@ function renderDialogueTheater(sceneId) {
                 }).join("")}
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap">
-                <button class="btn ${isRec ? "btn-gold" : "btn-cyan"} btn-sm" type="button" onclick="startSpeakingPractice('${line.id}', '${safeText}', '${sceneId}', '')">${isRec ? "⏹ 停止录音并立即评分" : (isBlind ? "🎤 脱稿开口说英语" : "🎤 看着原句跟读打分")}</button>
+                <button class="btn ${isRec ? "btn-gold" : "btn-cyan"} btn-sm" type="button" onclick="startSpeakingPractice('${line.id}', '${safeText}', '${sceneId}', '')">${isRec ? "⏹ 停止录音并立即评分" : (hideSentence ? "🎤 脱稿开口说英语" : "🎤 看着原句跟读打分")}</button>
                 <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('typed-wrap-${line.id}').classList.toggle('hidden')">✍️ 没麦克风/打字自测</button>
-                ${isBlind ? `<button class="btn btn-outline btn-sm" type="button" onclick="toggleRevealLine('${line.id}')">${isRevealed ? "🙈 隐藏原句" : "👁️ 偷看原句"}</button>` : ""}
+                ${(isBlind && !isNonEnergyJargon) ? `<button class="btn btn-outline btn-sm" type="button" onclick="toggleRevealLine('${line.id}')">${isRevealed ? "🙈 隐藏原句" : "👁️ 偷看原句"}</button>` : ""}
               </div>
               <div id="typed-wrap-${line.id}" class="hidden" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
                 <input id="typed-oral-${line.id}" type="text" class="rewrite-area" style="min-height:38px;flex:1" placeholder="输入你想说的英文句子，点右侧立刻出 0–100 分评语..." />
