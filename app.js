@@ -273,14 +273,23 @@ function clearPhrasebook() {
 }
 
 // ============================================================
-// ROLE-PLAY SPEAKING COACH (Web Speech API + Keyword Check)
+// ROLE-PLAY SPEAKING COACH (Mic + Self-Audio Replay + 0-100 Score)
 // ============================================================
+const ORAL_MEDIA = {
+  recorder: null,
+  chunks: [],
+  stream: null,
+  audioUrls: {}, // lineId -> blob objectURL for student's own voice replay
+  waitingLineId: null
+};
+
 function toggleRolePlay(sceneId) {
   stopAllAudio();
   STATE.rolePlayScenes[sceneId] = !STATE.rolePlayScenes[sceneId];
   const on = STATE.rolePlayScenes[sceneId];
   const protagonist = sceneId.startsWith("ch3_") ? "张伟 (Zhang Wei)" : "李伟 (Li Wei)";
-  showToast(on ? `🎤 已进入角色扮演模式！轮到 ${protagonist} 时请尝试自己开口说英语~` : "已切回普通精听剧场模式");
+  ORAL_MEDIA.waitingLineId = null;
+  showToast(on ? `🎤 已进入角色扮演模式！点【▶ 开始实战对练】，对手说完会自动停在 ${protagonist} 等你开口~` : "已切回普通精听剧场模式");
   renderApp();
 }
 
@@ -289,47 +298,203 @@ function toggleRevealLine(lineId) {
   renderApp();
 }
 
-function startSpeakingPractice(lineId, targetText) {
-  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRec) {
-    showToast("当前浏览器不支持网页麦克风识别，建议使用 Edge/Chrome，或直接默读后点【听示范对比】！");
-    return;
+function evaluateSpokenEnglish(spokenText, targetText, customKws) {
+  const spokenClean = (spokenText || "").trim();
+  const spokenLower = spokenClean.toLowerCase();
+  const kws = (customKws && customKws.length) ? customKws : extractKeywords(targetText);
+  const hits = [];
+  const missed = [];
+  kws.forEach(k => {
+    const token = k.toLowerCase().replace(/[^a-z0-9\s]/g, "").trim();
+    const firstWord = token.split(/\s+/)[0];
+    if (token && (spokenLower.includes(token) || (firstWord.length >= 4 && spokenLower.includes(firstWord)))) {
+      hits.push(k);
+    } else {
+      missed.push(k);
+    }
+  });
+
+  const stop = new Set(["the","and","for","with","that","this","from","your","have","will","are","was","were","you","our","not","but","can","all","one","very"]);
+  const targetWords = Array.from(new Set((targetText.toLowerCase().match(/[a-z0-9]{3,}/g) || []).filter(w => !stop.has(w))));
+  const spokenWords = new Set((spokenLower.match(/[a-z0-9]{3,}/g) || []).filter(w => !stop.has(w)));
+  let overlap = 0;
+  targetWords.forEach(w => { if (spokenWords.has(w)) overlap += 1; });
+  const completeness = targetWords.length ? Math.min(100, Math.round((overlap / Math.max(4, targetWords.length * 0.65)) * 100)) : 70;
+  const kwScore = kws.length ? Math.round((hits.length / kws.length) * 100) : 70;
+  const wordCount = (spokenClean.match(/[A-Za-z0-9']+/g) || []).length;
+  const targetWordCount = Math.max(5, (targetText.match(/[A-Za-z0-9']+/g) || []).length);
+  const fluency = Math.min(100, Math.round((wordCount / Math.min(18, targetWordCount * 0.7)) * 100));
+
+  const score = Math.min(100, Math.round(kwScore * 0.5 + completeness * 0.35 + fluency * 0.15));
+  let tier = "low", stars = "⭐", advice = "刚起步！建议先点【🔊 听示范】跟读 1 遍，重点把橙色关键词说出来再试一次。";
+  if (score >= 85) {
+    tier = "high";
+    stars = "⭐⭐⭐";
+    advice = "地道流利！核心工程词和句意表达都非常到位，可以回放对比一下语调细节~";
+  } else if (score >= 60) {
+    tier = "mid";
+    stars = "⭐⭐";
+    advice = missed.length
+      ? `表达清晰不错！如果能把漏掉的【${missed.join(" / ")}】说进去，就能冲上 90+ 分！`
+      : "表达清晰流畅！回放对比一下示范语速，会让面试官更有好感。";
   }
+
+  return { text: spokenClean, hits, missed, total: kws.length, kwScore, completeness, fluency, score, tier, stars, advice };
+}
+
+function stopSpeakingPractice() {
   if (STATE.recognition) {
     try { STATE.recognition.stop(); } catch (_) {}
   }
+  if (ORAL_MEDIA.recorder && ORAL_MEDIA.recorder.state === "recording") {
+    try { ORAL_MEDIA.recorder.stop(); } catch (_) {}
+  }
+  if (ORAL_MEDIA.stream) {
+    ORAL_MEDIA.stream.getTracks().forEach(t => t.stop());
+    ORAL_MEDIA.stream = null;
+  }
+  STATE.recordingLineId = null;
+}
+
+function playMyVoiceRecording(lineId) {
+  const url = ORAL_MEDIA.audioUrls[lineId];
+  if (!url) {
+    showToast("暂无本次录音，请先点击【🎤 开始开口说英语】录制一遍~");
+    return;
+  }
+  stopAllAudio();
+  const a = new Audio(url);
+  STATE.currentAudio = a;
+  showToast("🎧 正在回放你刚才录制的英语原声...");
+  a.play().catch(() => {});
+}
+
+function submitTypedOralPractice(lineId, targetText, sceneId, customKwsStr) {
+  const inp = document.getElementById(`typed-oral-${lineId}`);
+  const val = (inp?.value || "").trim();
+  if (val.length < 4) {
+    showToast("请先输入一句英文表达再评分哦~");
+    return;
+  }
+  const customKws = customKwsStr ? customKwsStr.split("||").filter(Boolean) : null;
+  const res = evaluateSpokenEnglish(val, targetText, customKws);
+  STATE.speechResults[lineId] = res;
+  STATE.playedLines.add(lineId);
+  if (res.score < 60 && window.recordMistake) {
+    recordMistake(`oral_${lineId}`, `口语实战表达待加强 (${res.score}分)`, (sceneId || "ORAL").toUpperCase(), res.advice);
+  } else if (window.recordTrajectory) {
+    recordTrajectory(`完成口语实战评分：${res.score} 分`, (sceneId || "ORAL").toUpperCase());
+  }
+  saveState();
+  showToast(`${res.stars} 综合得分 ${res.score} 分！`);
+  renderApp();
+}
+
+function startSpeakingPractice(lineId, targetText, sceneId, customKwsStr) {
+  if (STATE.recordingLineId === lineId) {
+    stopSpeakingPractice();
+    renderApp();
+    return;
+  }
+  stopAllAudio();
+  stopSpeakingPractice();
+
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    const box = document.getElementById(`typed-wrap-${lineId}`);
+    if (box) box.classList.remove("hidden");
+    showToast("当前浏览器不支持语音识别，已为你打开【打字模拟口语评分】输入框（推荐使用 Edge/Chrome 开麦）！");
+    return;
+  }
+
+  // Start optional MediaRecorder so student can replay their own voice
+  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) {
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+      ORAL_MEDIA.stream = stream;
+      ORAL_MEDIA.chunks = [];
+      const mr = new MediaRecorder(stream);
+      ORAL_MEDIA.recorder = mr;
+      mr.ondataavailable = ev => { if (ev.data.size > 0) ORAL_MEDIA.chunks.push(ev.data); };
+      mr.onstop = () => {
+        if (ORAL_MEDIA.chunks.length) {
+          const blob = new Blob(ORAL_MEDIA.chunks, { type: "audio/webm" });
+          if (ORAL_MEDIA.audioUrls[lineId]) URL.revokeObjectURL(ORAL_MEDIA.audioUrls[lineId]);
+          ORAL_MEDIA.audioUrls[lineId] = URL.createObjectURL(blob);
+        }
+        if (ORAL_MEDIA.stream) {
+          ORAL_MEDIA.stream.getTracks().forEach(t => t.stop());
+          ORAL_MEDIA.stream = null;
+        }
+        renderApp();
+      };
+      mr.start();
+    }).catch(() => {});
+  }
+
+  const customKws = customKwsStr ? customKwsStr.split("||").filter(Boolean) : null;
   const rec = new SpeechRec();
   rec.lang = STATE.accent === "uk" ? "en-GB" : "en-US";
   rec.interimResults = false;
   rec.maxAlternatives = 1;
   STATE.recordingLineId = lineId;
   STATE.recognition = rec;
+  ORAL_MEDIA.waitingLineId = null;
   renderApp();
-  showToast("🎙️ 正在聆听你的英语表达... 说完停顿 1 秒自动评分");
+  showToast("🎙️ 正在聆听你的英语表达... 说完停顿 1 秒或点【⏹ 停止评分】即可出分！");
 
   rec.onresult = (e) => {
     const spoken = e.results[0][0].transcript || "";
-    const kws = extractKeywords(targetText);
-    const hits = kws.filter(k => spoken.toLowerCase().includes(k.toLowerCase().replace(/[^a-z0-9]/g, "")));
-    STATE.speechResults[lineId] = { text: spoken, hits, total: kws.length };
-    STATE.recordingLineId = null;
+    const res = evaluateSpokenEnglish(spoken, targetText, customKws);
+    STATE.speechResults[lineId] = res;
     STATE.playedLines.add(lineId);
+    stopSpeakingPractice();
+    if (res.score < 60 && window.recordMistake) {
+      recordMistake(`oral_${lineId}`, `口语实战表达待加强 (${res.score}分)`, (sceneId || "ORAL").toUpperCase(), res.advice);
+    } else if (window.recordTrajectory) {
+      recordTrajectory(`完成口语实战评分：${res.score} 分`, (sceneId || "ORAL").toUpperCase());
+    }
     saveState();
-    showToast(`👏 识别完成！命中 ${hits.length}/${kws.length} 个核心工程关键词`);
+    showToast(`${res.stars} 识别完成！口语综合得分 ${res.score} 分`);
     renderApp();
   };
 
   rec.onerror = () => {
-    STATE.recordingLineId = null;
-    showToast("未检测到麦克风输入，请检查权限或直接点击【听示范对比】跟读~");
+    stopSpeakingPractice();
+    showToast("未检测到麦克风声音，请检查权限，或点【✍️ 没麦克风/打字自测】体验同款评分~");
     renderApp();
   };
 
   rec.onend = () => {
-    STATE.recordingLineId = null;
+    if (STATE.recordingLineId === lineId) {
+      stopSpeakingPractice();
+      renderApp();
+    }
   };
 
   rec.start();
+}
+
+function renderOralResultCard(lineId, sr, sceneId, nextLineIdx) {
+  if (!sr) return "";
+  const hasAudio = !!ORAL_MEDIA.audioUrls[lineId];
+  return `
+    <div class="speech-transcript">
+      <div class="oral-score-head">
+        <span class="oral-score-pill ${sr.tier || "mid"}">${sr.stars || "⭐⭐"} 口语综合评分：${sr.score ?? 75} 分</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${hasAudio ? `<button class="play-line-btn" type="button" onclick="playMyVoiceRecording('${lineId}')">🎧 回放我刚才的录音</button>` : ""}
+          ${(sceneId && typeof nextLineIdx === "number") ? `<button class="btn btn-gold btn-sm" type="button" onclick="continueRolePlayFrom('${sceneId}', ${nextLineIdx})">继续下一句对话 →</button>` : ""}
+        </div>
+      </div>
+      <div style="margin-bottom:6px"><strong>🗣️ 你刚才说的是：</strong>"${sr.text}"</div>
+      <div class="oral-metrics-row">
+        <span class="oral-metric-chip">关键词覆盖：${sr.hits ? sr.hits.length : 0}/${sr.total || 0} (${sr.kwScore ?? 0}%)</span>
+        <span class="oral-metric-chip">句意完整度：${sr.completeness ?? 0}%</span>
+        <span class="oral-metric-chip">表达饱满度：${sr.fluency ?? 0}%</span>
+      </div>
+      <div style="color:${sr.tier === "high" ? "#a7f3d0" : (sr.tier === "mid" ? "#fde68a" : "#fecaca")};font-size:13px">💡 ${sr.advice || ""}</div>
+    </div>
+  `;
 }
 
 // ============================================================
@@ -408,12 +573,17 @@ function renderMajorFollowUp(chKey) {
         }).join("")}
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn btn-cyan btn-sm" onclick="startSpeakingPractice('${lid}', '${safeM}')">${isRec ? "🎙️ 正在聆听..." : "🎤 开口回答本专业追问"}</button>
+        <button class="btn btn-cyan btn-sm" onclick="startSpeakingPractice('${lid}', '${safeM}', '${chKey}', '${fu.keywords.join("||").replace(/'/g, "\\'")}')">${isRec ? "⏹ 停止录音并评分" : "🎤 开口回答本专业追问"}</button>
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('typed-wrap-${lid}').classList.toggle('hidden')">✍️ 没麦克风/打字自测</button>
         <button class="btn btn-outline btn-sm" onclick="toggleRevealLine('${lid}')">${isRev ? "🙈 隐藏高分示范" : "👁️ 查看高分英文示范"}</button>
         <button class="btn btn-outline btn-sm" onclick="speakTextFallback('${safeM}', 'Model Answer')">🔊 听示范朗读</button>
         <button class="star-btn" onclick="toggleStarPhrase('${lid}', '${safeM}', '${m.name}专属面试加试回答', '${m.icon} ${m.shortName}')">☆ 收藏到口袋本</button>
       </div>
-      ${sr ? `<div class="speech-transcript"><strong>你的口语识别：</strong>"${sr.text}"</div>` : ""}
+      <div id="typed-wrap-${lid}" class="hidden" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <input id="typed-oral-${lid}" type="text" class="rewrite-area" style="min-height:40px;flex:1" placeholder="在这里输入你想说的英文句子，点击右侧立即出 0–100 分评分..." />
+        <button class="btn btn-gold btn-sm" onclick="submitTypedOralPractice('${lid}', '${safeM}', '${chKey}', '${fu.keywords.join("||").replace(/'/g, "\\'")}')">立即评分</button>
+      </div>
+      ${renderOralResultCard(lid, sr, null, null)}
       ${isRev ? `<div class="feedback-box" style="margin-top:10px;font-size:15px"><strong>Model Answer (${m.shortName}):</strong><br/>${fu.model}</div>` : ""}
     </div>
   `;
@@ -555,26 +725,40 @@ function playAudioItem(itemId, speakerId, fallbackText, onEndedCallback) {
   audio.play().catch(() => {});
 }
 
-function toggleAutoPlayScene(sceneId) {
-  if (STATE.autoPlaySceneId === sceneId) {
-    stopAllAudio();
-    return;
-  }
+function continueRolePlayFrom(sceneId, startIdx) {
   stopAllAudio();
   const scene = COURSE_DATA.dialogues[sceneId];
-  if (!scene) return;
+  if (!scene || startIdx >= scene.lines.length) {
+    showToast("🎉 整场角色扮演实战对话已全部通关！");
+    return;
+  }
+  const isRolePlay = !!STATE.rolePlayScenes[sceneId];
+  const studentRole = sceneId.startsWith("ch3_") ? "zhang_wei" : "li_wei";
   STATE.autoPlaySceneId = sceneId;
-  STATE.autoPlayIdx = 0;
+  STATE.autoPlayIdx = startIdx;
   const btn = document.getElementById(`autoplay-${sceneId}`);
-  if (btn) btn.textContent = "⏸ 暂停自动播放";
+  if (btn) btn.textContent = "⏸ 暂停对话";
 
   function playNext() {
     if (STATE.autoPlaySceneId !== sceneId) return;
     if (STATE.autoPlayIdx >= scene.lines.length) {
       stopAllAudio();
+      showToast("🎉 本场对话已播完！");
       return;
     }
     const line = scene.lines[STATE.autoPlayIdx];
+    if (isRolePlay && line.speaker === studentRole) {
+      // Pause automatically on student's turn!
+      STATE.autoPlaySceneId = null;
+      ORAL_MEDIA.waitingLineId = line.id;
+      const b = document.getElementById(`autoplay-${sceneId}`);
+      if (b) b.textContent = "▶ 继续实战对练";
+      renderApp();
+      const el = document.querySelector(`.dialogue-line[data-line-id="${line.id}"]`);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      showToast("🎙️ 轮到你开口了！点击高亮卡片上的【🎤 开始说英语】作答，说完立刻出分~");
+      return;
+    }
     STATE.autoPlayIdx += 1;
     playAudioItem(line.id, line.speaker, line.text, () => {
       if (STATE.autoPlaySceneId === sceneId) {
@@ -583,6 +767,14 @@ function toggleAutoPlayScene(sceneId) {
     });
   }
   playNext();
+}
+
+function toggleAutoPlayScene(sceneId) {
+  if (STATE.autoPlaySceneId === sceneId) {
+    stopAllAudio();
+    return;
+  }
+  continueRolePlayFrom(sceneId, 0);
 }
 
 function playSingleDialogueLine(sceneId, idx) {
@@ -718,19 +910,24 @@ function renderDialogueTheater(sceneId) {
           </div>
 
           ${isMyTurn ? `
-            <div class="user-turn-card" onclick="event.stopPropagation()">
-              <div style="font-size:12px;color:var(--cyan);font-weight:700">🎯 你的中文表达意图：${line.cn}</div>
+            <div class="user-turn-card ${ORAL_MEDIA.waitingLineId === line.id ? "waiting-turn" : ""}" onclick="event.stopPropagation()">
+              <div style="font-size:13px;color:var(--cyan);font-weight:700">🎯 轮到你开口！中文表达意图：${line.cn}</div>
               <div class="kw-chips">
                 ${kws.map(k => {
-                  const hit = sr && sr.hits.includes(k);
+                  const hit = sr && sr.hits && sr.hits.includes(k);
                   return `<span class="kw-chip ${hit ? "hit" : ""}">${hit ? "✓ " : ""}${k}</span>`;
                 }).join("")}
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap">
-                <button class="btn btn-cyan btn-sm" type="button" onclick="startSpeakingPractice('${line.id}', '${safeText}')">${isRec ? "🎙️ 正在聆听..." : "🎤 开口说英语 (实时测关键词)"}</button>
+                <button class="btn ${isRec ? "btn-gold" : "btn-cyan"} btn-sm" type="button" onclick="startSpeakingPractice('${line.id}', '${safeText}', '${sceneId}', '')">${isRec ? "⏹ 停止录音并立即评分" : "🎤 点击开始说英语 (实时打分+录音)"}</button>
+                <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('typed-wrap-${line.id}').classList.toggle('hidden')">✍️ 没麦克风/打字自测</button>
                 <button class="btn btn-outline btn-sm" type="button" onclick="toggleRevealLine('${line.id}')">${isRevealed ? "🙈 隐藏原句" : "👁️ 偷看地道原句"}</button>
               </div>
-              ${sr ? `<div class="speech-transcript"><strong>你的口语识别：</strong>"${sr.text}" <span style="color:var(--emerald);font-weight:700">（命中 ${sr.hits.length}/${sr.total} 关键词）</span></div>` : ""}
+              <div id="typed-wrap-${line.id}" class="hidden" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+                <input id="typed-oral-${line.id}" type="text" class="rewrite-area" style="min-height:38px;flex:1" placeholder="输入你想说的英文句子，点右侧立刻出 0–100 分评语..." />
+                <button class="btn btn-gold btn-sm" type="button" onclick="submitTypedOralPractice('${line.id}', '${safeText}', '${sceneId}', '')">立即评分</button>
+              </div>
+              ${renderOralResultCard(line.id, sr, sceneId, idx + 1)}
               ${isRevealed ? `<div class="line-en" style="margin-top:8px">${highlightEngineeringTerms(line.text)}</div>` : ""}
             </div>
           ` : `
