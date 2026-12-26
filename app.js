@@ -829,8 +829,10 @@ const MAP_STATIONS = [
     country: "中国 · 北京",
     cityEn: "Beijing HQ, China",
     coords: "39.9°N, 116.4°E",
-    x: 615,
-    y: 138,
+    x: 688,
+    y: 66,
+    labelX: 680,
+    labelY: 92,
     envChips: ["🏢 SinoPower 总部", "🌤️ 18°C · 校园招聘季", "🎯 第 1 章：求职闯关"],
     title: "第一站：北京总部 · 校园求职与海外终面",
     desc: "从中国出发！在 SinoPower 北京总部打磨一页纸英文工程简历、锻造求职信，闯过三对一技术面试与王总监海外终面，拿到通往中东的入场券。",
@@ -847,8 +849,10 @@ const MAP_STATIONS = [
     country: "沙特 · 吉达 / 麦加省",
     cityEn: "Gulf Horizon Solar Park (2.6 GW)",
     coords: "21.5°N, 39.2°E",
-    x: 192,
-    y: 236,
+    x: 78,
+    y: 205,
+    labelX: 88,
+    labelY: 234,
     envChips: ["☀️ 50°C 沙漠酷热", "⚡ 2.6 GW 单体光伏", "🎯 第 2 章：入职出征"],
     title: "第二站：飞越丝路 · 驻扎沙特 2.6 GW 沙漠营地",
     desc: "跨越 7,000 公里西进红海之滨！完成国内/海外双轨入职、签收《海外派遣确认函》，在刘文军导师带领下适应周日至周四工作制、斋月作息与沙漠营地生活。",
@@ -865,8 +869,10 @@ const MAP_STATIONS = [
     country: "沙特 · 利雅得 KAFD",
     cityEn: "GHEDC Headquarters, Riyadh",
     coords: "24.7°N, 46.7°E",
-    x: 244,
-    y: 214,
+    x: 132,
+    y: 185,
+    labelX: 152,
+    labelY: 156,
     envChips: ["☕ 阿拉伯咖啡与椰枣", "🤝 2030 愿景谈判", "🎯 第 3 章：商务初访"],
     title: "第三站：利雅得金融区 · GHEDC 高层礼节性拜访",
     desc: "走进阿卜杜拉国王金融区 (KAFD)！用右手接过传统阿拉伯咖啡破冰，以“垂直整合 + 4 GW 沙漠经验 + 沙特本地组件厂”赢得业主方信任并敲定 LOI。",
@@ -883,8 +889,10 @@ const MAP_STATIONS = [
     country: "印尼 · 雅加达—西爪哇",
     cityEn: "Terra Arc High-Speed Corridor",
     coords: "6.2°S, 106.8°E",
-    x: 576,
-    y: 356,
+    x: 608,
+    y: 416,
+    labelX: 608,
+    labelY: 388,
     envChips: ["🚄 350 km/h 高铁走廊", "🌋 火山软土地质", "🎯 第 3 章：印尼 LOI 实战"],
     title: "第四站：南下东南亚 · 印尼高铁 LOI 与国家指南",
     desc: "从沙漠光伏拓展至海上丝路高铁工程！为 PT TARI 组装专业高管级合作意向函 (LOI)，掌握印尼 Rukun 和谐文化、Bapak/Ibu 敬语与 KITAS 签证合规。",
@@ -1009,9 +1017,9 @@ function renderHome() {
       </div>
 
       <div class="expedition-grid">
-        <!-- Left: Stylized Interactive Vector Map (China -> Saudi Arabia -> Indonesia) -->
-        <div class="map-canvas-wrap">
-          <svg class="map-svg" viewBox="0 0 760 410" role="img" aria-label="海外工程师全球航线进程地图">
+        <!-- Left: Real Cartographic Interactive Expedition Map (China -> Saudi Arabia -> Indonesia) -->
+        <div class="map-canvas-wrap" style="padding:0;overflow:hidden">
+          <svg class="map-svg" viewBox="0 0 800 450" role="img" aria-label="海外工程师全球航线进程地图">
             <defs>
               <linearGradient id="goldCyanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stop-color="#38bdf8" />
@@ -1020,74 +1028,48 @@ function renderHome() {
               </linearGradient>
             </defs>
 
-            <!-- Latitude / Longitude Grid -->
-            <line class="map-grid-line" x1="0" y1="90" x2="760" y2="90" />
-            <line class="map-grid-line" x1="0" y1="180" x2="760" y2="180" />
-            <line class="map-grid-line" x1="0" y1="270" x2="760" y2="270" />
-            <line class="map-grid-line" x1="0" y1="350" x2="760" y2="350" />
-            <line class="map-grid-line" x1="150" y1="0" x2="150" y2="410" />
-            <line class="map-grid-line" x1="330" y1="0" x2="330" y2="410" />
-            <line class="map-grid-line" x1="510" y1="0" x2="510" y2="410" />
-            <line class="map-grid-line" x1="660" y1="0" x2="660" y2="410" />
+            <!-- High-Resolution Accurate Dark-Mode Cartographic Map Backdrop -->
+            <image href="assets/images/world-expedition-map.jpg" x="0" y="0" width="800" height="450" preserveAspectRatio="xMidYMid slice" />
+            <rect x="0" y="0" width="800" height="450" fill="rgba(7, 14, 28, 0.16)" />
 
-            <!-- Stylized Landmasses: Europe/Africa edge, Arabian Peninsula, Central/South Asia, China, SE Asia/Indonesia -->
-            <!-- Northeast Africa / Red Sea West -->
-            <path class="map-land" d="M 35 160 L 148 165 L 178 232 L 195 288 L 152 342 L 60 340 L 28 245 Z" />
-            <!-- Arabian Peninsula (Saudi Arabia Highlighted) -->
-            <path class="map-land ${pJeddah.lit || pRiyadh.lit ? "map-land-highlight" : ""}" d="M 168 178 L 245 164 L 298 205 L 286 254 L 222 282 L 185 248 Z" />
-            <!-- Iran / Central Asia / South Asia (India) -->
-            <path class="map-land" d="M 245 110 L 420 96 L 478 148 L 448 228 L 398 286 L 352 248 L 325 198 L 265 172 Z" />
-            <!-- China & East Asia (Highlighted Origin) -->
-            <path class="map-land ${pBeijing.lit || activeStation.id === "beijing" ? "map-land-highlight" : ""}" d="M 452 78 L 652 68 L 692 128 L 664 198 L 598 234 L 516 232 L 468 184 L 446 132 Z" />
-            <!-- Indochina Peninsula -->
-            <path class="map-land" d="M 516 232 L 584 236 L 595 292 L 552 315 L 525 278 Z" />
-            <!-- Indonesia Archipelago (Java / Sumatra / Kalimantan Highlighted) -->
-            <path class="map-land ${pJakarta.lit ? "map-land-highlight" : ""}" d="M 505 322 L 555 348 L 546 362 L 495 335 Z" />
-            <path class="map-land ${pJakarta.lit ? "map-land-highlight" : ""}" d="M 556 352 L 642 360 L 638 374 L 554 366 Z" />
-            <path class="map-land ${pJakarta.lit ? "map-land-highlight" : ""}" d="M 588 310 L 638 308 L 644 342 L 594 344 Z" />
-            <path class="map-land" d="M 656 346 L 724 352 L 728 378 L 662 372 Z" />
-
-            <!-- Ocean & Region Watermarks -->
-            <text x="105" y="302" fill="rgba(148,163,184,0.28)" font-size="10" letter-spacing="2">RED SEA</text>
-            <text x="330" y="328" fill="rgba(148,163,184,0.28)" font-size="11" letter-spacing="3">INDIAN OCEAN</text>
-            <text x="515" y="185" fill="rgba(251,191,36,0.34)" font-size="11" font-weight="700" letter-spacing="2">CHINA</text>
-            <text x="220" y="256" fill="rgba(251,191,36,0.34)" font-size="8.5" font-weight="700" letter-spacing="1.2">SAUDI ARABIA</text>
-            <text x="582" y="392" fill="rgba(52,211,153,0.42)" font-size="9.5" font-weight="700" letter-spacing="1.5">INDONESIA</text>
+            <!-- Subtle Region Labels -->
+            <text x="615" y="138" fill="rgba(253,230,138,0.55)" font-size="13" font-weight="800" letter-spacing="3">CHINA</text>
+            <text x="106" y="216" fill="rgba(253,230,138,0.5)" font-size="9.5" font-weight="800" letter-spacing="1.5">SAUDI ARABIA</text>
+            <text x="345" y="345" fill="rgba(148,163,184,0.42)" font-size="12" letter-spacing="4">INDIAN OCEAN</text>
+            <text x="650" y="438" fill="rgba(52,211,153,0.65)" font-size="10.5" font-weight="800" letter-spacing="2">INDONESIA</text>
 
             <!-- Flight Route 1: Beijing -> Jeddah (Ch1 -> Ch2) -->
-            <path class="flight-path-bg" d="M 615 138 Q 405 62 192 236" />
-            ${(pBeijing.lit || pJeddah.lit || activeStation.id === "jeddah") ? `<path class="flight-path-lit" d="M 615 138 Q 405 62 192 236" />` : ""}
+            <path class="flight-path-bg" d="M 688 66 Q 380 12 78 205" />
+            ${(pBeijing.lit || pJeddah.lit || activeStation.id === "jeddah") ? `<path class="flight-path-lit" d="M 688 66 Q 380 12 78 205" />` : ""}
 
             <!-- Flight Route 2: Jeddah -> Riyadh (Ch2 -> Ch3 Saudi) -->
-            <path class="flight-path-bg" d="M 192 236 Q 214 214 244 214" />
-            ${(pJeddah.lit || pRiyadh.lit || activeStation.id === "riyadh") ? `<path class="flight-path-lit" d="M 192 236 Q 214 214 244 214" />` : ""}
+            <path class="flight-path-bg" d="M 78 205 Q 104 185 132 185" />
+            ${(pJeddah.lit || pRiyadh.lit || activeStation.id === "riyadh") ? `<path class="flight-path-lit" d="M 78 205 Q 104 185 132 185" />` : ""}
 
-            <!-- Flight Route 3: Beijing/Riyadh -> Jakarta (Ch3 Indonesia HSR) -->
-            <path class="flight-path-bg" d="M 244 214 Q 415 335 576 356" />
-            ${(pRiyadh.lit || pJakarta.lit || activeStation.id === "jakarta") ? `<path class="flight-path-lit" d="M 244 214 Q 415 335 576 356" />` : ""}
-            <path class="flight-path-bg" d="M 615 138 Q 642 252 576 356" />
-            ${(pJakarta.lit || activeStation.id === "jakarta") ? `<path class="flight-path-lit" d="M 615 138 Q 642 252 576 356" />` : ""}
+            <!-- Flight Route 3: Riyadh -> Jakarta & Beijing -> Jakarta (Ch3 Indonesia HSR) -->
+            <path class="flight-path-bg" d="M 132 185 Q 370 360 608 416" />
+            ${(pRiyadh.lit || pJakarta.lit || activeStation.id === "jakarta") ? `<path class="flight-path-lit" d="M 132 185 Q 370 360 608 416" />` : ""}
+            <path class="flight-path-bg" d="M 688 66 Q 715 245 608 416" />
+            ${(pJakarta.lit || activeStation.id === "jakarta") ? `<path class="flight-path-lit" d="M 688 66 Q 715 245 608 416" />` : ""}
 
             <!-- Interactive Station Nodes -->
             ${MAP_STATIONS.map(st => {
               const prog = getStationProgress(st.id);
               const isSelected = activeStation.id === st.id;
-              const fill = prog.lit ? "#fbbf24" : (isSelected ? "#38bdf8" : "#475569");
-              const labelY = st.id === "jeddah" ? st.y + 26 : st.y - 18;
-              const labelX = st.id === "jeddah" ? st.x - 14 : st.x;
+              const fill = prog.lit ? "#fbbf24" : (isSelected ? "#38bdf8" : "#64748b");
               return `
                 <g class="map-node ${prog.lit ? "lit" : ""} ${isSelected ? "selected" : ""}" onclick="selectMapNode('${st.id}')">
-                  ${(isSelected || prog.lit) ? `<circle class="map-node-ring" cx="${st.x}" cy="${st.y}" r="14" />` : ""}
-                  <circle class="map-node-core" cx="${st.x}" cy="${st.y}" r="${isSelected ? 10.5 : 8.5}" fill="${fill}" stroke="#071022" stroke-width="2.2" />
-                  <text x="${st.x}" y="${st.y + 3.5}" text-anchor="middle" fill="#071022" font-size="9" font-weight="900">${prog.lit ? "✓" : st.stageNum}</text>
-                  <rect x="${labelX - 62}" y="${labelY - 12}" width="124" height="20" rx="10" fill="rgba(7,14,28,0.9)" stroke="${isSelected ? "#fbbf24" : "rgba(148,163,184,0.35)"}" stroke-width="1" />
-                  <text x="${labelX}" y="${labelY + 1.5}" text-anchor="middle" fill="${isSelected ? "#fbbf24" : "#f1f5f9"}" font-size="10.5" font-weight="700">${st.country}</text>
+                  ${(isSelected || prog.lit) ? `<circle class="map-node-ring" cx="${st.x}" cy="${st.y}" r="15" />` : ""}
+                  <circle class="map-node-core" cx="${st.x}" cy="${st.y}" r="${isSelected ? 11 : 9}" fill="${fill}" stroke="#ffffff" stroke-width="2" />
+                  <text x="${st.x}" y="${st.y + 3.5}" text-anchor="middle" fill="#071022" font-size="9.5" font-weight="900">${prog.lit ? "✓" : st.stageNum}</text>
+                  <rect x="${st.labelX - 64}" y="${st.labelY - 12}" width="128" height="22" rx="11" fill="rgba(7,14,28,0.92)" stroke="${isSelected ? "#fbbf24" : "rgba(148,163,184,0.45)"}" stroke-width="1.2" />
+                  <text x="${st.labelX}" y="${st.labelY + 2.5}" text-anchor="middle" fill="${isSelected ? "#fbbf24" : "#f8fafc"}" font-size="11" font-weight="700">${st.country}</text>
                 </g>
               `;
             }).join("")}
           </svg>
 
-          <div class="map-legend">
+          <div class="map-legend" style="padding:10px 16px;background:rgba(7,14,28,0.92)">
             <div class="legend-items">
               <span><i class="legend-dot" style="background:#fbbf24;box-shadow:0 0 8px #fbbf24"></i>已点亮通关</span>
               <span><i class="legend-dot" style="background:#38bdf8"></i>当前聚焦站点</span>
