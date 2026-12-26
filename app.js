@@ -14,6 +14,9 @@ const STATE = {
   ch1Step: 0,
   ch2Step: 0,
   ch3Step: 0,
+  lastLocation: null, // { view, step, label }
+  visitedTasks: {},   // { "ch1_0": true, ... }
+  vocabQuiz: { active: false, ch: 1, idx: 0, score: 0, answered: null, showWord: false },
   // Interactive progress tracking
   playedLines: new Set(),
   ch1Order: [],
@@ -81,6 +84,11 @@ function saveState() {
       ch2Quiz: STATE.ch2Quiz,
       ch3LOIChoices: STATE.ch3LOIChoices,
       ch3Etiquette: STATE.ch3Etiquette,
+      ch1Step: STATE.ch1Step,
+      ch2Step: STATE.ch2Step,
+      ch3Step: STATE.ch3Step,
+      lastLocation: STATE.lastLocation,
+      visitedTasks: STATE.visitedTasks,
       phrasebook: STATE.phrasebook
     };
     localStorage.setItem(getStorageKey(), JSON.stringify(payload));
@@ -137,6 +145,11 @@ function loadState() {
     if (data.ch2Quiz) STATE.ch2Quiz = data.ch2Quiz;
     if (data.ch3LOIChoices) STATE.ch3LOIChoices = data.ch3LOIChoices;
     if (data.ch3Etiquette) STATE.ch3Etiquette = data.ch3Etiquette;
+    if (typeof data.ch1Step === "number") STATE.ch1Step = data.ch1Step;
+    if (typeof data.ch2Step === "number") STATE.ch2Step = data.ch2Step;
+    if (typeof data.ch3Step === "number") STATE.ch3Step = data.ch3Step;
+    if (data.lastLocation) STATE.lastLocation = data.lastLocation;
+    if (data.visitedTasks) STATE.visitedTasks = data.visitedTasks;
     if (Array.isArray(data.phrasebook)) STATE.phrasebook = data.phrasebook;
   } catch (_) {}
 }
@@ -1028,6 +1041,128 @@ function renderDialogueTheater(sceneId) {
   `;
 }
 
+function resumeLastStudy() {
+  if (!STATE.lastLocation) return;
+  const { view, step } = STATE.lastLocation;
+  if (view === "ch1") STATE.ch1Step = step || 0;
+  if (view === "ch2") STATE.ch2Step = step || 0;
+  if (view === "ch3") STATE.ch3Step = step || 0;
+  navigateTo(view);
+}
+
+// ============================================================
+// 30-SECOND AUDIO VOCABULARY FLASH-QUIZ
+// ============================================================
+function startVocabQuiz(chNum) {
+  STATE.vocabQuiz = { active: true, ch: chNum, idx: 0, score: 0, answered: null, showWord: false };
+  renderApp();
+}
+
+function exitVocabQuiz() {
+  STATE.vocabQuiz.active = false;
+  renderApp();
+}
+
+function answerVocabQuiz(chNum, chosenCn, correctItem) {
+  if (STATE.vocabQuiz.answered !== null) return;
+  const ok = chosenCn === correctItem.cn;
+  STATE.vocabQuiz.answered = ok;
+  if (ok) {
+    STATE.vocabQuiz.score += 1;
+    if (window.recordTrajectory) recordTrajectory(`词汇快测答对：${correctItem.en}`, `CH${chNum}`);
+  } else if (window.recordMistake) {
+    recordMistake(`vocab_${correctItem.id}`, `词汇听音选义：${correctItem.en} (${correctItem.cn})`, `CH${chNum}`, correctItem.note);
+  }
+  renderApp();
+}
+
+function nextVocabQuizItem(total) {
+  if (STATE.vocabQuiz.idx + 1 >= total) {
+    STATE.vocabQuiz.idx = total;
+  } else {
+    STATE.vocabQuiz.idx += 1;
+    STATE.vocabQuiz.answered = null;
+    STATE.vocabQuiz.showWord = false;
+  }
+  renderApp();
+}
+
+function renderVocabWithQuiz(chNum, vocabList) {
+  const q = STATE.vocabQuiz;
+  const inQuiz = q.active && q.ch === chNum;
+  if (!inQuiz) {
+    return `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+        <h2>🔊 Chapter ${chNum} Core Vocabulary（全专业共通核心词 · 英美双音）</h2>
+        <button class="btn btn-gold btn-sm" onclick="startVocabQuiz(${chNum})">⚡ 开启 30 秒听音选义快测</button>
+      </div>
+      ${renderVocabDeck(vocabList)}
+      ${renderMajorVocabSection()}
+    `;
+  }
+
+  if (q.idx >= vocabList.length) {
+    const pct = Math.round((q.score / vocabList.length) * 100);
+    return `
+      <div class="vquiz-card" style="text-align:center">
+        <div class="eyebrow">30-SECOND FLASH-QUIZ COMPLETE</div>
+        <h2 style="font-size:28px;margin:8px 0">🏆 本章词汇快测完成：${q.score} / ${vocabList.length} (${pct}%)</h2>
+        <p style="color:var(--text-muted);margin-bottom:18px">${pct >= 80 ? "太稳了！本章核心工程术语你已经听得滚瓜烂熟！" : "不错！答错的词已自动收进你的【错题本】，可以再刷一轮冲满分~"}</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <button class="btn btn-gold" onclick="startVocabQuiz(${chNum})">🔄 再来一轮冲满分</button>
+          <button class="btn btn-outline" onclick="exitVocabQuiz()">📖 返回词汇卡片</button>
+        </div>
+      </div>
+    `;
+  }
+
+  const item = vocabList[q.idx];
+  // Deterministic 3 choices (1 correct + 2 distractors from same list)
+  const distractors = vocabList.filter((_, i) => i !== q.idx);
+  const d1 = distractors[q.idx % distractors.length];
+  const d2 = distractors[(q.idx + 3) % distractors.length];
+  const choices = [item, d1, d2].sort((a, b) => a.cn.localeCompare(b.cn));
+  const safeEn = item.en.replace(/'/g, "\\'");
+
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <h2>⚡ Chapter ${chNum} · 30 秒听音选义快测（第 ${q.idx + 1} / ${vocabList.length} 题）</h2>
+      <button class="btn btn-outline btn-sm" onclick="exitVocabQuiz()">📖 返回词汇卡片</button>
+    </div>
+    <div class="vquiz-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <span class="meta-tag">当前答对：${q.score} 题</span>
+        <span class="meta-tag accent-label-sync">${STATE.accent === "uk" ? "🇬🇧 英音 UK" : "🇺🇸 美音 US"}</span>
+      </div>
+      <div style="text-align:center;padding:16px 0">
+        <button class="btn btn-cyan" style="font-size:17px;padding:14px 28px;border-radius:999px" onclick="playAudioItem('${item.id}', 'ms_chen', '${safeEn}', null)">🔊 点击听地道英语发音</button>
+        <div style="margin-top:12px">
+          ${q.showWord || q.answered !== null
+            ? `<div class="en-primary-gold" style="font-size:22px">${item.en}</div>`
+            : `<button class="star-btn" onclick="STATE.vocabQuiz.showWord=true;renderApp()">👁️ 听不清？显示英文拼写</button>`}
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+        ${choices.map(c => {
+          let cls = "";
+          if (q.answered !== null) {
+            if (c.cn === item.cn) cls = "correct";
+          }
+          return `<button class="ab-choice ${cls}" onclick="answerVocabQuiz(${chNum}, '${c.cn.replace(/'/g, "\\'")}', COURSE_DATA.chapter${chNum}.vocab[${q.idx}])">${c.cn}</button>`;
+        }).join("")}
+      </div>
+      ${q.answered !== null ? `
+        <div class="feedback-box ${q.answered ? "" : "warn"}" style="margin-top:14px">
+          <strong>${q.answered ? "✅ 回答正确！" : `❌ 正确答案是：${item.cn}`}</strong> — ${item.note}
+        </div>
+        <button class="btn btn-gold" style="width:100%;margin-top:12px" onclick="nextVocabQuizItem(${vocabList.length})">
+          ${q.idx + 1 >= vocabList.length ? "查看本轮战绩 →" : "下一题 →"}
+        </button>
+      ` : ""}
+    </div>
+  `;
+}
+
 function renderVocabDeck(vocabList) {
   return `
     <div class="vocab-grid">
@@ -1229,6 +1364,16 @@ function renderHome() {
   const litCount = [pBeijing, pJeddah, pRiyadh, pJakarta].filter(p => p.lit).length;
 
   return `
+    ${STATE.lastLocation ? `
+      <div class="resume-banner">
+        <div>
+          <div style="font-size:12px;color:var(--gold-bright);font-weight:800;letter-spacing:0.06em">⚡ CONTINUE WHERE YOU LEFT OFF</div>
+          <div style="font-size:15.5px;font-weight:700;margin-top:2px">上次学习到：${STATE.lastLocation.label}</div>
+        </div>
+        <button class="btn btn-gold btn-sm" onclick="resumeLastStudy()">一键接着学 →</button>
+      </div>
+    ` : ""}
+
     <section class="expedition-section">
       <div class="expedition-header">
         <div>
@@ -1467,9 +1612,45 @@ function renderHome() {
 // ============================================================
 // SHARED SINGLE-TASK PAGED CHAPTER SHELL (Mobile & Desktop)
 // ============================================================
+function isTaskCompleted(chKey, idx) {
+  const ch = chKey.replace("Step", "");
+  if (ch === "ch1") {
+    if (idx === 0) return STATE.ch1OrderDone;
+    if (idx === 1) return STATE.ch1SavedBullets.length >= 2;
+    if (idx === 2) return Object.keys(STATE.ch1ABDone).length >= 2;
+    if (idx === 3) return Object.keys(STATE.ch1JuryDone).length >= 3;
+    if (idx === 4) return STATE.ch1CLOrder.length === 5;
+    if (idx === 5) return Object.keys(STATE.ch1CLMatches).length >= 3;
+    if (idx === 6) return STATE.ch1RewriteDone;
+    if (idx === 7) return Array.from(STATE.playedLines).some(id => id.startsWith("ch1_s1"));
+    if (idx === 8) return Array.from(STATE.playedLines).some(id => id.startsWith("ch1_s2"));
+    if (idx === 9) return Object.keys(STATE.ch1Dilemmas).length >= 1;
+    if (idx === 10) return Array.from(STATE.playedLines).some(id => id.startsWith("v1_"));
+  }
+  if (ch === "ch2") {
+    if (idx === 2) return Object.keys(STATE.ch2ClauseMatches).length >= 2;
+    if (idx === 3) return STATE.ch2EmailDone;
+    if (idx === 4) return Array.from(STATE.playedLines).some(id => id.startsWith("ch2_s1"));
+    if (idx === 5) return Array.from(STATE.playedLines).some(id => id.startsWith("ch2_s2"));
+    if (idx === 6) return Object.keys(STATE.ch2Quiz).length >= 2;
+    if (idx === 7) return Array.from(STATE.playedLines).some(id => id.startsWith("v2_"));
+  }
+  if (ch === "ch3") {
+    if (idx === 2) return Object.values(STATE.ch3LOIChoices).every(v => v === 0);
+    if (idx === 3) return Array.from(STATE.playedLines).some(id => id.startsWith("ch3_s1"));
+    if (idx === 4) return Object.keys(STATE.ch3Etiquette).length >= 2;
+    if (idx === 6) return Array.from(STATE.playedLines).some(id => id.startsWith("v3_"));
+  }
+  return !!STATE.visitedTasks[`${ch}_${idx}`];
+}
+
 function setChapterStep(chKey, stepIdx) {
   stopAllAudio();
+  const prevIdx = STATE[chKey] || 0;
+  const ch = chKey.replace("Step", "");
+  STATE.visitedTasks[`${ch}_${prevIdx}`] = true;
   STATE[chKey] = stepIdx;
+  STATE.vocabQuiz.active = false;
   renderApp();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -1477,6 +1658,9 @@ function setChapterStep(chKey, stepIdx) {
 function renderPagedChapter({ chKey, bannerImg, eyebrow, chapterTitle, tasks, nextView, nextLabel }) {
   const curIdx = Math.max(0, Math.min(STATE[chKey] || 0, tasks.length - 1));
   const cur = tasks[curIdx];
+  const ch = chKey.replace("Step", "");
+  STATE.lastLocation = { view: ch, step: curIdx, label: `${chapterTitle.split("：")[0]} · 第 ${curIdx + 1} 关（${cur.shortTitle}）` };
+  const doneCount = tasks.filter((_, i) => isTaskCompleted(chKey, i)).length;
   const pct = Math.round(((curIdx + 1) / tasks.length) * 100);
 
   return `
@@ -1494,17 +1678,20 @@ function renderPagedChapter({ chKey, bannerImg, eyebrow, chapterTitle, tasks, ne
     <div class="task-progress-bar-wrap">
       <div class="task-progress-top">
         <span class="task-step-counter">📌 当前任务：第 ${curIdx + 1} / ${tasks.length} 关 · ${cur.shortTitle}</span>
-        <span style="font-size:13px;color:var(--text-muted)">本章浏览进度 ${pct}%</span>
+        <span style="font-size:13px;color:var(--emerald);font-weight:700">✓ 已完成 ${doneCount} / ${tasks.length} 关</span>
       </div>
       <div class="stage-progress-track" style="margin:0 0 12px">
         <div class="stage-progress-fill" style="width:${pct}%"></div>
       </div>
       <div class="task-pills-scroll">
-        ${tasks.map((t, i) => `
-          <button class="task-pill-btn ${i === curIdx ? "active" : ""}" onclick="setChapterStep('${chKey}', ${i})">
-            ${i + 1}. ${t.shortTitle}
-          </button>
-        `).join("")}
+        ${tasks.map((t, i) => {
+          const done = isTaskCompleted(chKey, i);
+          return `
+            <button class="task-pill-btn ${i === curIdx ? "active" : (done ? "done" : "")}" onclick="setChapterStep('${chKey}', ${i})">
+              ${done ? "✓ " : ""}${i + 1}. ${t.shortTitle}
+            </button>
+          `;
+        }).join("")}
       </div>
     </div>
 
@@ -1844,11 +2031,7 @@ function renderChapter1() {
       guideCn: "",
       goal: "Practice all 8 Chapter 1 terms",
       why: "Sound accurate and confident with PV terms",
-      render: () => `
-        <h2 style="margin-bottom:14px">🔊 Chapter 1 Core Vocabulary（全专业共通核心词 · 英美双音）</h2>
-        ${renderVocabDeck(c1.vocab)}
-        ${renderMajorVocabSection()}
-      `
+      render: () => renderVocabWithQuiz(1, c1.vocab)
     }
   ];
 
@@ -2166,11 +2349,7 @@ function renderChapter2() {
       guideCn: "",
       goal: "Shadow all 8 Chapter 2 terms",
       why: "Understand overseas HR & visa terminology",
-      render: () => `
-        <h2 style="margin-bottom:14px">🔊 Chapter 2 Core Vocabulary（全专业共通核心词 · 英美双音）</h2>
-        ${renderVocabDeck(c2.vocab)}
-        ${renderMajorVocabSection()}
-      `
+      render: () => renderVocabWithQuiz(2, c2.vocab)
     }
   ];
 
@@ -2377,11 +2556,7 @@ function renderChapter3() {
       guideCn: "",
       goal: "Practice all 8 Chapter 3 terms",
       why: "Decode EPC tenders & PPA negotiations",
-      render: () => `
-        <h2 style="margin-bottom:14px">🔊 Chapter 3 Core Vocabulary（全专业共通核心词 · 英美双音）</h2>
-        ${renderVocabDeck(c3.vocab)}
-        ${renderMajorVocabSection()}
-      `
+      render: () => renderVocabWithQuiz(3, c3.vocab)
     }
   ];
 
@@ -2432,18 +2607,30 @@ function renderReport() {
     return `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="#cbd5e1" font-size="11.5" font-weight="700" text-anchor="middle">${a.label} ${a.val}%</text>`;
   }).join("");
 
+  const curMajor = getCurrentMajor();
+  const userObj = window.AUTH_STATE && AUTH_STATE.user;
+  const stuRec = (userObj && userObj.role === "student" && typeof ensureStudentRecord === "function") ? ensureStudentRecord(userObj.id) : null;
+  const litTotal = ["beijing", "jeddah", "riyadh", "jakarta"].filter(id => getStationProgress(id).lit).length;
+
   return `
-    <div class="card card-gold" style="margin-bottom:20px">
-      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
+    <div class="checkin-cert">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px">
         <div>
-          <div class="eyebrow">GLOBAL ENGINEER COMPETENCY FILE · 1–3 章综合档案</div>
-          <h1 style="font-size:28px">海外工程师胜任力雷达报告</h1>
-          <p style="font-size:13.5px;color:var(--text-muted)">已精听神经语音句数：${STATE.playedLines.size} 句 · 当前口音偏好：${STATE.accent === "uk" ? "🇬🇧 英音 UK" : "🇺🇸 美音 US"}</p>
+          <div class="eyebrow" style="margin-bottom:4px">🏅 SINOPOWER GLOBAL ENGINEER ACADEMY · 学习打卡凭证</div>
+          <h1 style="font-size:24px">${userObj ? `${userObj.name}（${userObj.id}）` : "海外工程师学员"}</h1>
+          <div style="font-size:13.5px;color:var(--cyan);margin-top:2px">${curMajor.icon} ${curMajor.name} · ${userObj && userObj.className ? userObj.className : "理工科大二"}</div>
         </div>
-        <div style="text-align:center;background:rgba(245,176,65,0.14);border:1px solid var(--gold);border-radius:14px;padding:12px 22px">
-          <div style="font-size:32px;font-weight:900;color:var(--gold-bright);line-height:1">${s.overall}</div>
-          <div style="font-size:11px;letter-spacing:0.1em;color:var(--text-muted)">OVERALL SCORE</div>
-        </div>
+        <span class="meta-tag" style="border-color:var(--gold);color:#fde68a">📅 ${typeof formatNow === "function" ? formatNow() : ""}</span>
+      </div>
+      <div class="checkin-grid">
+        <div class="checkin-stat"><b>${s.overall}%</b><span>综合胜任力</span></div>
+        <div class="checkin-stat"><b>${litTotal}/4</b><span>点亮全球站点</span></div>
+        <div class="checkin-stat"><b>${stuRec && typeof formatDuration === "function" ? formatDuration(stuRec.totalSec) : "--"}</b><span>累计有效练习</span></div>
+        <div class="checkin-stat"><b>${STATE.playedLines.size} 句</b><span>英美语音精听/跟读</span></div>
+      </div>
+      <div style="font-size:12px;color:var(--text-muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <span>📸 手机端直接截取此金色卡片即可发群 / 学习通打卡交作业</span>
+        <span>当前口音：${STATE.accent === "uk" ? "🇬🇧 英音 UK" : "🇺🇸 美音 US"}</span>
       </div>
     </div>
 
