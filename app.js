@@ -395,6 +395,12 @@ function renderMajorFollowUp(chKey) {
         <button class="play-line-btn" onclick="speakTextFallback('${safeQ}', '${interviewer.name}')">🔊 听提问</button>
       </div>
       <div class="cn-ref" style="margin-bottom:8px">💡 答题思路：${fu.cnHint}</div>
+      ${fu.frame ? `
+        <div class="preview-strip" style="margin:8px 0 10px;font-size:14.5px;border-color:var(--gold)">
+          <div style="font-size:12px;color:var(--gold-bright);font-weight:800;margin-bottom:4px">🧩 大二开口句型脚手架（照着填空念出来即可！）：</div>
+          <div style="color:#ffffff;font-weight:600">${fu.frame}</div>
+        </div>
+      ` : ""}
       <div class="kw-chips">
         ${fu.keywords.map(k => {
           const hit = sr && sr.hits && sr.hits.some(h => h.toLowerCase().includes(k.toLowerCase().split(" ")[0]));
@@ -1548,6 +1554,7 @@ function renderChapter1() {
           </div>
           <textarea class="rewrite-area" id="ch1RewriteInput" style="font-size:15.5px" placeholder="Rewrite using past-tense Action Verbs (Led / Designed / Modeled / Engineered) + quantified metrics..."></textarea>
           <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+            <button class="btn btn-cyan" onclick="fillRewriteScaffold('ch1RewriteInput', '${(rx.scaffold || "Led a [4]-person team to design a [300 kW rooftop PV] system using [PVsyst], achieving a measured PR of [81.2%].").replace(/'/g, "\\'")}')">🧩 填入大二新手句型骨架</button>
             <button class="btn btn-gold" onclick="checkCh1Rewrite()">🔍 实时检测动词与量化数字</button>
             <button class="btn btn-outline" onclick="document.getElementById('ch1ModelBox').classList.toggle('hidden')">👁️ 查看高分范文</button>
           </div>
@@ -1744,6 +1751,14 @@ function matchCLPattern(patternIdx) {
   }
 }
 
+function fillRewriteScaffold(inputId, templateText) {
+  const el = document.getElementById(inputId);
+  if (!el) return;
+  el.value = templateText;
+  el.focus();
+  if (window.showToast) showToast("🧩 已填入大二新手句型骨架！把 [方括号] 里的内容替换掉就能轻松通关~");
+}
+
 function checkCh1Rewrite() {
   const val = (document.getElementById("ch1RewriteInput")?.value || "").trim();
   const hasVerb = /\b(led|designed|developed|conducted|collaborated|achieved|identified|saved|modeled)\b/i.test(val);
@@ -1870,6 +1885,7 @@ function renderChapter2() {
         </div>
         <textarea class="rewrite-area" id="ch2EmailInput" style="font-size:15.5px" placeholder="Dear Ms. Chen, I am writing to formally inquire about my upcoming assignment as Overseas PV Engineer (Employee ID: PC-2025-NE-089)..."></textarea>
         <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn btn-cyan" onclick="fillRewriteScaffold('ch2EmailInput', 'Dear Ms. Chen,\n\nI am writing to formally inquire about my upcoming assignment as [Position] (Employee ID: PC-2025-NE-089). Could you kindly clarify the [compensation / safety / insurance / family visit] details? I would also welcome the opportunity to attend the pre-departure briefing.\n\nSincerely,\nLi Wei')">🧩 填入大二新手邮件骨架</button>
           <button class="btn btn-gold" onclick="checkCh2Email()">🔍 检测公文规范度</button>
           <button class="btn btn-outline" onclick="document.getElementById('ch2ModelEmail').classList.toggle('hidden')">👁️ 查看高分范文</button>
           <button class="btn btn-outline" onclick="copyText(document.getElementById('ch2ModelEmail').innerText, '正式英文问询邮件范文')">📋 复制范文模板</button>
