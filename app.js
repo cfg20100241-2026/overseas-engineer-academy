@@ -1554,7 +1554,7 @@ function renderChapter1() {
           </div>
           <textarea class="rewrite-area" id="ch1RewriteInput" style="font-size:15.5px" placeholder="Rewrite using past-tense Action Verbs (Led / Designed / Modeled / Engineered) + quantified metrics..."></textarea>
           <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
-            <button class="btn btn-cyan" onclick="fillRewriteScaffold('ch1RewriteInput', '${(rx.scaffold || "Led a [4]-person team to design a [300 kW rooftop PV] system using [PVsyst], achieving a measured PR of [81.2%].").replace(/'/g, "\\'")}')">🧩 填入大二新手句型骨架</button>
+            <button class="btn btn-cyan" onclick="fillRewriteScaffold('ch1RewriteInput', '${(rx.scaffold || "Led a [填人数]-person team to design a [填装机容量与项目] system using [填软件], achieving a measured PR of [填实测PR].").replace(/'/g, "\\'")}')">🧩 填入大二新手句型骨架</button>
             <button class="btn btn-gold" onclick="checkCh1Rewrite()">🔍 实时检测动词与量化数字</button>
             <button class="btn btn-outline" onclick="document.getElementById('ch1ModelBox').classList.toggle('hidden')">👁️ 查看高分范文</button>
           </div>

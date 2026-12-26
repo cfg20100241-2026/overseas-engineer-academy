@@ -46,7 +46,7 @@ window.MAJOR_TRACKS = {
       title: "⚡ 电气/能源类专属改写：大二校园光伏小实验",
       weakDraft: "I joined a solar energy project at school. I used MATLAB to test some batteries and solar panels. It worked well and saved electricity.",
       facts: "Campus solar + battery lab project · team of 4 · simulation lead · MATLAB & Excel · reduced simulated power loss by 15% · finished 1 week early.",
-      scaffold: "Led a [4]-person team to simulate a [campus solar + battery] system using [MATLAB and Excel], reducing simulated power loss by [15%] and finishing [1 week] ahead of schedule.",
+      scaffold: "Led a [填人数]-person team to simulate a [填项目名称] system using [填软件工具], reducing simulated power loss by [填百分比] and finishing [填提前时间] ahead of schedule.",
       modelAnswer: "Led a 4-person sophomore team to simulate a campus solar and battery system using MATLAB and Excel, reducing simulated power loss by 15% and delivering the final report 1 week ahead of schedule."
     },
     oralFollowUp: {
@@ -55,7 +55,7 @@ window.MAJOR_TRACKS = {
         question: "In a 50°C Saudi desert, high heat and sand dust affect solar panels. As an Electrical/Energy student, what two simple ways would you suggest to keep power output stable?",
         cnHint: "不需要深奥公式！用大二常识答两点即可：① 定期清洗沙尘（cleaning dust）；② 选耐高温材料或加散热/通风设计（heat-resistant design & cooling）。",
         keywords: ["high heat", "clean dust", "cooling", "stable output"],
-        frame: "In a 50°C desert, high heat and dust are big problems for solar panels. First, we should [schedule regular cleaning to remove dust]. Second, we can [use heat-resistant components and better airflow for cooling] to keep power output stable.",
+        frame: "In a 50°C desert, high heat and dust are big problems for solar panels. First, we should [填第1个清灰做法]. Second, we can [填第2个耐高温/散热做法] to keep power output stable.",
         model: "In a 50-degree desert, high heat and dust are big problems for solar panels. First, we should schedule regular cleaning to remove sand and dust. Second, we can choose heat-resistant cables and leave enough airflow for cooling, which keeps the power output stable."
       },
       ch2: {
@@ -63,7 +63,7 @@ window.MAJOR_TRACKS = {
         question: "As a junior engineer working near high-voltage equipment for the first time, what two safety habits will you always follow on site?",
         cnHint: "强调两点常识即可：① 戴好绝缘防护装备 (PPE)；② 不懂就先问导师、绝不私自操作断电/通电开关。",
         keywords: ["safety gear (PPE)", "ask my mentor", "never take shortcuts", "check power off"],
-        frame: "When working near electrical equipment, safety always comes first. First, I will always [wear proper PPE and check that power is off]. Second, if I am unsure about anything, I will [ask my mentor instead of taking shortcuts].",
+        frame: "When working near electrical equipment, safety always comes first. First, I will always [填第1条防护/断电习惯]. Second, if I am unsure about anything, I will [填第2条求助/不走捷径做法].",
         model: "When working near electrical equipment, safety always comes first. First, I will always wear proper PPE and double-check that the power is turned off. Second, if I am unsure about any step, I will ask my mentor immediately instead of taking shortcuts."
       },
       ch3: {
@@ -71,7 +71,7 @@ window.MAJOR_TRACKS = {
         question: "Why is clean solar energy so important for Saudi Arabia's future, and how can young Chinese engineers help?",
         cnHint: "结合“阳光充足 + 2030 愿景绿色转型 + 中国团队有大型光伏经验并愿意共同合作”来回答。",
         keywords: ["abundant sunlight", "Vision 2030", "clean energy", "cooperation"],
-        frame: "Saudi Arabia has [abundant sunlight], so solar power fits [Vision 2030] perfectly. As young Chinese engineers, we bring [practical renewable-energy skills] and look forward to [long-term cooperation] with local colleagues.",
+        frame: "Saudi Arabia has [填当地自然优势], so solar power fits [填沙特国家愿景] perfectly. As young Chinese engineers, we bring [填我们的专业优势] and look forward to [填合作期待] with local colleagues.",
         model: "Saudi Arabia has abundant sunlight, so solar power fits Vision 2030 perfectly. As young Chinese engineers, we bring practical training in renewable energy and look forward to working closely with local colleagues for long-term green cooperation."
       }
     },
@@ -125,7 +125,7 @@ window.MAJOR_TRACKS = {
       title: "⚙️ 机械/智造/仪器类专属改写：大二 CAD 支架与测控课程设计",
       weakDraft: "I designed a mechanical bracket in SolidWorks for a school project. We also tested some sensors in the lab and made the machine lighter and better.",
       facts: "Solar-panel support bracket · SolidWorks & AutoCAD · team of 4 · reduced part weight by 12% while keeping strength · tested angle sensor with ±1° accuracy.",
-      scaffold: "Designed a [solar-panel support bracket] in [SolidWorks and AutoCAD] with a [4]-person team, reducing weight by [12%] and testing angle sensors to [±1°] accuracy.",
+      scaffold: "Designed a [填设计部件] in [填CAD软件] with a [填人数]-person team, reducing weight by [填减重比例] and testing angle sensors to [填精度数值] accuracy.",
       modelAnswer: "Designed a solar-panel support bracket in SolidWorks and AutoCAD as part of a 4-person sophomore team, reducing part weight by 12% while verifying angle-sensor accuracy within ±1°."
     },
     oralFollowUp: {
@@ -134,7 +134,7 @@ window.MAJOR_TRACKS = {
         question: "In the Saudi desert, strong wind and fine sand can damage moving mechanical parts and sensors. What two simple ideas would you use to protect them?",
         cnHint: "用大二机械/测控常识答两点即可：① 做好防尘密封壳 (dust-proof cover)；② 定期检查紧固件并清洁润滑 (regular check & cleaning)。",
         keywords: ["dust-proof cover", "strong wind", "regular check", "reliable"],
-        frame: "In the desert, wind and sand are tough on machines. First, I would add a [dust-proof cover] to keep fine sand out of motors and sensors. Second, I would do [regular checks on bolts and moving parts] to keep everything safe and reliable.",
+        frame: "In the desert, wind and sand are tough on machines. First, I would add a [填防沙密封措施] to keep fine sand out of motors and sensors. Second, I would do [填日常巡检/维护做法] to keep everything safe and reliable.",
         model: "In the desert, wind and sand are tough on mechanical parts. First, I would use a tight dust-proof cover to keep fine sand out of motors and sensors. Second, I would schedule regular checks on bolts and moving parts so the equipment stays safe and reliable."
       },
       ch2: {
@@ -142,7 +142,7 @@ window.MAJOR_TRACKS = {
         question: "Before using a new machine or testing instrument at an overseas site, what will you check first?",
         cnHint: "答两点最实用的习惯：① 看英文说明书和安全标签；② 先检查外观有无运输损坏并做一次校准测试。",
         keywords: ["user manual", "transit damage", "calibration", "safety check"],
-        frame: "Before using any new equipment on site, I will first [check for shipping damage and read the English safety manual]. Next, I will [run a quick calibration test] with my mentor to make sure the readings are accurate.",
+        frame: "Before using any new equipment on site, I will first [填第1步外观与说明书检查]. Next, I will [填第2步仪器校准测试] with my mentor to make sure the readings are accurate.",
         model: "Before using any new machine on site, I will first inspect it for shipping damage and read the English safety manual carefully. Next, I will run a quick calibration check with my mentor to make sure all readings are accurate."
       },
       ch3: {
@@ -150,7 +150,7 @@ window.MAJOR_TRACKS = {
         question: "Why do international clients value Chinese mechanical equipment and engineering teams?",
         cnHint: "用“质量稳定 + 性价比高 + 现场售后服务响应快、愿意培训当地技师”来谦逊作答。",
         keywords: ["reliable quality", "cost-effective", "fast support", "local training"],
-        frame: "International clients choose Chinese teams because our equipment offers [reliable quality and strong cost-performance]. More importantly, we provide [fast on-site support] and [train local technicians] to maintain the machines together.",
+        frame: "International clients choose Chinese teams because our equipment offers [填质量与性价比优势]. More importantly, we provide [填现场服务优势] and [填如何与当地技师合作] to maintain the machines together.",
         model: "International clients choose Chinese teams because our equipment combines reliable quality with strong cost-performance. More importantly, we provide fast on-site technical support and work with local technicians to maintain the equipment over the long term."
       }
     },
@@ -204,7 +204,7 @@ window.MAJOR_TRACKS = {
       title: "🏗️ 土木/智建/水利/工管类专属改写：大二 BIM 建模与进度表竞赛",
       weakDraft: "I used Revit to draw a building model in a university competition. I also helped make a schedule in Excel so the project would finish on time.",
       facts: "3D campus building model · Revit & Excel Gantt chart · team of 5 · found 24 drawing conflicts early · cut estimated material waste by 10% · won 2nd Prize in campus BIM contest.",
-      scaffold: "Built a [3D building model] in [Revit] with a [5]-person team, finding [24] drawing conflicts early and cutting estimated waste by [10%] (2nd Prize, campus BIM contest).",
+      scaffold: "Built a [填模型名称] in [填建模软件] with a [填人数]-person team, finding [填发现冲突数量] drawing conflicts early and cutting estimated waste by [填节约比例] ([填获奖情况]).",
       modelAnswer: "Built a 3D campus building model in Revit and an Excel Gantt schedule with a 5-person team, catching 24 drawing conflicts early and reducing estimated material waste by 10% (2nd Prize, campus BIM contest)."
     },
     oralFollowUp: {
@@ -213,7 +213,7 @@ window.MAJOR_TRACKS = {
         question: "On an overseas construction site, Chinese and local workers speak different languages and work in 50°C heat. As a Civil/Management student, how would you keep the site safe and on schedule?",
         cnHint: "大二就能答出好答案：① 避开正午酷热早开工；② 用直观图纸/图标和简短班前会沟通安全；③ 留出进度缓冲，绝不为了赶工牺牲安全。",
         keywords: ["morning shift", "visual drawings", "safety first", "schedule buffer"],
-        frame: "On a hot overseas site, communication and safety are key. First, we should [work early in the morning to avoid 50°C heat] and [use clear visual drawings] so everyone understands. Second, we must [keep a schedule buffer and never take safety shortcuts].",
+        frame: "On a hot overseas site, communication and safety are key. First, we should [填避暑错峰作息] and [填跨语言图纸沟通方式] so everyone understands. Second, we must [填进度与安全底线做法].",
         model: "On a hot overseas site, clear communication and safety are key. First, we should schedule work early in the morning to avoid 50-degree heat and use clear visual drawings and simple safety signs. Second, we should build a buffer into the schedule and never compromise safety for speed."
       },
       ch2: {
@@ -221,7 +221,7 @@ window.MAJOR_TRACKS = {
         question: "Why is it important to check drawings carefully (for example with 3D BIM) before starting construction on an overseas site?",
         cnHint: "答核心逻辑：提前在电脑里发现图纸冲突，能避免现场返工 (rework)、省钱省工期。",
         keywords: ["find errors early", "avoid rework", "save cost", "on schedule"],
-        frame: "Checking drawings early with 3D BIM helps us [find conflicts before construction starts]. This helps the team [avoid costly rework] on site and keeps the whole project [on budget and on schedule].",
+        frame: "Checking drawings early with 3D BIM helps us [填施工前能发现什么]. This helps the team [填避免什么现场浪费] on site and keeps the whole project [填成本与工期结果].",
         model: "Checking drawings early with 3D BIM helps us spot conflicts between structures and pipes before construction even begins. That way, we avoid expensive rework on site and keep the project on budget and on schedule."
       },
       ch3: {
@@ -229,7 +229,7 @@ window.MAJOR_TRACKS = {
         question: "In Indonesia or Saudi Arabia, local work rhythms can differ from China. How would you build good teamwork with local partners?",
         cnHint: "强调“尊重当地文化习俗（如斋月/礼拜日）+ 礼貌私下沟通保全面子 + 提前规划缓冲时间”。",
         keywords: ["respect local customs", "polite communication", "plan ahead", "mutual trust"],
-        frame: "Good international teamwork starts with [respecting local customs and work schedules]. I will [plan deadlines ahead with buffers] and [communicate politely in private] to build long-term mutual trust.",
+        frame: "Good international teamwork starts with [填对待当地习俗的态度]. I will [填如何提前规划工期] and [填遇延误时如何礼貌沟通] to build long-term mutual trust.",
         model: "Good international teamwork starts with respecting local customs, holidays, and work schedules. I would plan milestones ahead with realistic buffers and communicate politely in private whenever delays happen, building strong mutual trust."
       }
     },
@@ -283,7 +283,7 @@ window.MAJOR_TRACKS = {
       title: "🧪 环境/给排水/化工/制药类专属改写：大二水质检测与节水实验",
       weakDraft: "I did a lab project about cleaning dirty water in university. I tested pH and some chemicals and made charts. The water got much cleaner.",
       facts: "Campus greywater filtration lab · team of 4 · tested 25 water samples for pH & turbidity · Origin & Excel · improved water clarity by 92% · proposed 40% water-saving reuse plan.",
-      scaffold: "Conducted a [greywater filtration] experiment with a [4]-person team on [25] water samples using [Origin and Excel], improving water clarity by [92%] and proposing a [40%] water-saving plan.",
+      scaffold: "Conducted a [填实验名称] experiment with a [填人数]-person team on [填样本数量] water samples using [填分析软件], improving water clarity by [填提升比例] and proposing a [填节水比例] water-saving plan.",
       modelAnswer: "Conducted a campus greywater filtration experiment with a 4-person team on 25 water samples using Origin and Excel, improving water clarity by 92% and proposing a 40% water-saving reuse plan."
     },
     oralFollowUp: {
@@ -292,7 +292,7 @@ window.MAJOR_TRACKS = {
         question: "Saudi Arabia is a desert country where water is very precious. As an Environmental/Chemical student, how can a solar camp save water and protect the local environment?",
         cnHint: "答两点最直白有效的办法：① 用干式刷洗/少水方式清洗光伏板；② 把营地生活废水过滤回用（如洒水降尘或绿化）。",
         keywords: ["precious water", "dry cleaning", "recycle wastewater", "protect environment"],
-        frame: "Water is very precious in the Saudi desert. First, we can use [dry-brush cleaning] for solar panels instead of lots of water. Second, we should [filter and recycle camp wastewater] for dust control to protect the local environment.",
+        frame: "Water is very precious in the Saudi desert. First, we can use [填光伏板节水清洗方式] for solar panels instead of lots of water. Second, we should [填营地废水回用做法] for dust control to protect the local environment.",
         model: "Water is very precious in the Saudi desert. First, we can use dry-brush cleaning tools for solar panels instead of wasting fresh water. Second, we should filter and recycle daily camp wastewater for dust control and trees, protecting the desert environment."
       },
       ch2: {
@@ -300,7 +300,7 @@ window.MAJOR_TRACKS = {
         question: "When handling cleaning agents or lab chemicals at an overseas project, what two safety rules should never be broken?",
         cnHint: "结合大二实验安全常识：① 必须戴护目镜、手套等防护用品 (PPE)；② 贴清英文安全标签并分类存放，绝不随意倾倒废液。",
         keywords: ["goggles and gloves", "clear labels", "proper waste disposal", "never pour"],
-        frame: "Chemical safety is non-negotiable. First, everyone must wear [goggles and gloves] and read [clear English safety labels]. Second, we must [collect chemical waste properly] and never pour it directly into the ground.",
+        frame: "Chemical safety is non-negotiable. First, everyone must wear [填个人防护装备] and read [填什么英文标识]. Second, we must [填废液规范处理做法] and never pour it directly into the ground.",
         model: "Chemical safety is non-negotiable. First, everyone must wear goggles and gloves and read clear English safety labels before use. Second, we must sort and dispose of chemical waste properly and never pour it onto the ground."
       },
       ch3: {
@@ -308,7 +308,7 @@ window.MAJOR_TRACKS = {
         question: "Saudi Arabia cares deeply about the Saudi Green Initiative. How does your environmental mindset help our partnership?",
         cnHint: "表达“不仅建好电站，更重视绿色环保、节水降碳和遵守当地环保法规，让项目长久造福当地”。",
         keywords: ["Saudi Green Initiative", "green standards", "save water", "long-term care"],
-        frame: "We fully respect the [Saudi Green Initiative]. Our team focuses not only on building the plant, but also on [saving water and following strict green standards] so the project benefits local communities for decades.",
+        frame: "We fully respect the [填沙特绿色倡议名称]. Our team focuses not only on building the plant, but also on [填节水与环保标准做法] so the project benefits local communities for decades.",
         model: "We fully respect the Saudi Green Initiative. Our team focuses not only on building clean power, but also on saving water, controlling dust, and following strict environmental standards so the project benefits local communities for decades."
       }
     },
@@ -362,7 +362,7 @@ window.MAJOR_TRACKS = {
       title: "📦 印包/数媒类专属改写：大二防摔包装与三维展示课程设计",
       weakDraft: "I designed a box for fragile glass in class and tested it so it wouldn't break. I also made a 3D video for a presentation and everyone liked it.",
       facts: "Shock-proof box for fragile solar glass · AutoCAD + lab drop testing · team of 4 · passed 10 drop tests with 0 cracks · reduced box space by 10% · Blender 3D demo video.",
-      scaffold: "Designed a [shock-proof shipping box] in [AutoCAD] with a [4]-person team, passing [10] lab drop tests with [zero cracks] and saving [10%] packing space, paired with a [Blender 3D] demo video.",
+      scaffold: "Designed a [填包装结构名称] in [填设计软件] with a [填人数]-person team, passing [填测试次数] lab drop tests with [填破损结果] and saving [填空间节省比例] packing space, paired with a [填3D软件] demo video.",
       modelAnswer: "Designed a shock-proof shipping box for fragile solar glass in AutoCAD with a 4-person team, passing 10 lab drop tests with zero cracks and saving 10% packing space, supported by a Blender 3D presentation video."
     },
     oralFollowUp: {
@@ -371,7 +371,7 @@ window.MAJOR_TRACKS = {
         question: "Solar glass panels travel by ship for weeks from China to Saudi Arabia. As a Packaging or Digital Media student, how can your major help an overseas engineering project?",
         cnHint: "包装同学答“防摔防潮包装保护易碎光伏板，减少海运破损”；数媒同学答“用 3D 动画、清晰双语手册和图文安全标识，让中外团队沟通更高效”。",
         keywords: ["shock-proof", "moisture protection", "3D video", "clear communication"],
-        frame: "My major helps overseas projects in two practical ways. For shipping, [shock-proof and moisture-resistant packaging] protects fragile solar panels during sea freight. For teamwork, [3D visuals and clear bilingual manuals] make communication much faster.",
+        frame: "My major helps overseas projects in two practical ways. For shipping, [填防震防潮包装方案] protects fragile solar panels during sea freight. For teamwork, [填三维可视化/双语手册优势] make communication much faster.",
         model: "My major helps overseas projects in two practical ways. First, shock-proof and moisture-resistant packaging protects fragile solar glass during weeks of sea shipping. Second, 3D visuals and clear bilingual safety manuals help Chinese and foreign teams understand complex engineering ideas quickly."
       },
       ch2: {
@@ -379,7 +379,7 @@ window.MAJOR_TRACKS = {
         question: "When packing equipment or personal supplies for a 6-week sea shipment to Jeddah, what two practical packaging tips would you give?",
         cnHint: "答两点生活+专业结合的实用建议：① 做好防潮密封并放干燥剂；② 箱外贴清中英文装箱清单和“易碎/防潮”国际标识。",
         keywords: ["moisture-proof", "desiccant", "fragile label", "packing list"],
-        frame: "For a 6-week sea shipment, I recommend two simple steps. First, use [waterproof bags and desiccant packs] to prevent moisture damage. Second, attach a [clear English packing list and 'Fragile' labels] on the outside of every box.",
+        frame: "For a 6-week sea shipment, I recommend two simple steps. First, use [填防潮密封材料] to prevent moisture damage. Second, attach a [填箱外清关清单与易碎标识] on the outside of every box.",
         model: "For a six-week sea shipment through humid weather, I recommend two simple steps. First, seal items with waterproof bags and desiccant packs to prevent moisture damage. Second, attach a clear English packing list and standard 'Fragile' and 'Keep Dry' icons on the outside of every box."
       },
       ch3: {
@@ -387,7 +387,7 @@ window.MAJOR_TRACKS = {
         question: "In an international business meeting, why is a well-designed bilingual brochure or 3D visual presentation better than plain text?",
         cnHint: "回答“一图胜千言”：跨语言沟通时，专业排版和 3D 可视化能瞬间传递公司实力、建立信任并减少误解。",
         keywords: ["visual clarity", "cross-cultural", "build trust", "professional image"],
-        frame: "In cross-cultural meetings, plain text can be tiring to read. A clean [bilingual brochure or 3D visual model] shows our project scale immediately, avoids language misunderstandings, and builds [a strong, trustworthy professional image].",
+        frame: "In cross-cultural meetings, plain text can be tiring to read. A clean [填双语画册/3D模型展示] shows our project scale immediately, avoids language misunderstandings, and builds [填传达的公司形象].",
         model: "In cross-cultural meetings, long pages of plain text can be hard to follow. A well-designed bilingual brochure and a 3D visual model show our project scale clearly at a glance, reduce language misunderstandings, and immediately build a trustworthy professional image."
       }
     },
