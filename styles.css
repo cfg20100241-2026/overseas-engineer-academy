@@ -2193,6 +2193,7 @@ html, body {
 
 .sb-nav-item {
   width: 100%;
+  flex-shrink: 0;
   text-align: left;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border);
@@ -2214,6 +2215,7 @@ html, body {
 }
 
 .sb-ch-group {
+  flex-shrink: 0;
   border: 1px solid var(--border);
   border-radius: 12px;
   overflow: hidden;
