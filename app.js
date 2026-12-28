@@ -376,9 +376,32 @@ function toggleRolePlayBlind(sceneId) {
   renderApp();
 }
 
+function renderAppPreserveScroll(focusLineId) {
+  const prevY = window.scrollY;
+  let prevTop = null;
+  if (focusLineId) {
+    const el = document.querySelector(`[data-line-id="${focusLineId}"]`);
+    if (el) prevTop = el.getBoundingClientRect().top;
+  }
+  renderApp();
+  const restore = () => {
+    if (focusLineId && prevTop !== null) {
+      const el2 = document.querySelector(`[data-line-id="${focusLineId}"]`);
+      if (el2) {
+        const delta = el2.getBoundingClientRect().top - prevTop;
+        window.scrollTo(0, window.scrollY + delta);
+        return;
+      }
+    }
+    window.scrollTo(0, prevY);
+  };
+  restore();
+  requestAnimationFrame(restore);
+}
+
 function toggleRevealLine(lineId) {
   STATE.revealedLines[lineId] = !STATE.revealedLines[lineId];
-  renderApp();
+  renderAppPreserveScroll(lineId);
 }
 
 function evaluateSpokenEnglish(spokenText, targetText, customKws) {
@@ -443,7 +466,7 @@ function stopSpeakingPractice(finalizeScore) {
 
   const finishScoring = () => {
     if (!finalizeScore || !activeLineId || !ctx) {
-      renderApp();
+      renderAppPreserveScroll(activeLineId);
       return;
     }
     const spoken = (ctx.finalTranscript + " " + ctx.interimTranscript).trim();
@@ -472,7 +495,7 @@ function stopSpeakingPractice(finalizeScore) {
       saveState();
       showToast("🎧 录音已保存！可回听原声并与示范音频对比~");
     }
-    renderApp();
+    renderAppPreserveScroll(activeLineId);
   };
 
   if (ORAL_MEDIA.recorder && ORAL_MEDIA.recorder.state === "recording") {
@@ -515,7 +538,7 @@ function selfRateOralPractice(lineId, score, label, sceneId) {
   if (window.recordTrajectory) recordTrajectory(`完成跟读录音自评：${score} 分`, (sceneId || "ORAL").toUpperCase());
   saveState();
   showToast(`✅ 已记录本次口语自评：${score} 分`);
-  renderApp();
+  renderAppPreserveScroll(lineId);
 }
 
 function startSpeakingPracticeByIdx(sceneId, idx) {
@@ -563,7 +586,7 @@ function submitTypedOralPractice(lineId, targetText, sceneId, customKwsStr) {
   }
   saveState();
   showToast(`${res.stars} 综合得分 ${res.score} 分！`);
-  renderApp();
+  renderAppPreserveScroll(lineId);
 }
 
 function startSpeakingPractice(lineId, targetText, sceneId, customKwsStr) {
@@ -634,7 +657,7 @@ function startSpeakingPractice(lineId, targetText, sceneId, customKwsStr) {
     } catch (_) {}
   }
 
-  renderApp();
+  renderAppPreserveScroll(lineId);
   showToast("🔴 正在录音中... 请从容朗读整句，说完后点击【⏹ 说完了，结束录音】！");
 }
 
@@ -729,12 +752,14 @@ function renderMajorFollowUp(chKey) {
   const safeQ = fu.question.replace(/'/g, "\\'");
   const safeM = fu.model.replace(/'/g, "\\'");
 
+  const isOpen = isRec || isRev || !!sr;
   return `
-    <div class="major-followup-card">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
-        <div class="eyebrow" style="margin:0">${m.icon} MAJOR-SPECIFIC ORAL FOLLOW-UP · ${m.name}专属加试追问</div>
-        <span class="meta-tag">${m.classes}</span>
-      </div>
+    <details class="major-followup-card" ${isOpen ? "open" : ""}>
+      <summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <div class="eyebrow" style="margin:0">${m.icon} ${m.name}专属加试追问（点击展开 / 默认收起不干扰对话）</div>
+        <span class="meta-tag">${m.classes} · ▾ 展开练习</span>
+      </summary>
+      <div style="margin-top:14px">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
         <img src="${interviewer.avatar}" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)" alt="${interviewer.name}" />
         <div style="flex:1">
@@ -769,7 +794,8 @@ function renderMajorFollowUp(chKey) {
       </div>
       ${renderOralResultCard(lid, sr, null, null)}
       ${isRev ? `<div class="feedback-box" style="margin-top:10px;font-size:15px"><strong>Model Answer (${m.shortName}):</strong><br/>${fu.model}</div>` : ""}
-    </div>
+      </div>
+    </details>
   `;
 }
 
