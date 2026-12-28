@@ -376,47 +376,33 @@ function toggleRolePlayBlind(sceneId) {
   renderApp();
 }
 
-function renderAppPreserveScroll(focusLineId) {
-  const prevY = window.scrollY;
-  const feed = document.querySelector(".dialogue-feed");
-  const isInnerScroll = !!(feed && feed.scrollHeight > feed.clientHeight + 4);
-  const prevFeedTop = isInnerScroll ? feed.scrollTop : 0;
-  let prevOffset = null;
-  if (focusLineId) {
-    const el = document.querySelector(`[data-line-id="${focusLineId}"]`);
-    if (el) {
-      prevOffset = isInnerScroll
-        ? (el.getBoundingClientRect().top - feed.getBoundingClientRect().top)
-        : el.getBoundingClientRect().top;
-    }
+function updateSpeakingUIInPlace(lineId, sceneId, nextLineIdx) {
+  const btn = document.getElementById(`rec-btn-${lineId}`);
+  const isRec = STATE.recordingLineId === lineId;
+  if (btn) {
+    const defaultLabel = btn.dataset.defaultLabel || "🎤 开始跟读录音";
+    btn.textContent = isRec ? "⏹ 说完了，结束录音并评分" : defaultLabel;
+    btn.classList.toggle("btn-gold", isRec);
+    btn.classList.toggle("btn-cyan", !isRec);
   }
-  renderApp();
-  const restore = () => {
-    const feed2 = document.querySelector(".dialogue-feed");
-    const el2 = focusLineId ? document.querySelector(`[data-line-id="${focusLineId}"]`) : null;
-    if (isInnerScroll && feed2) {
-      if (el2 && prevOffset !== null) {
-        const curOffset = el2.getBoundingClientRect().top - feed2.getBoundingClientRect().top;
-        feed2.scrollTop += (curOffset - prevOffset);
-      } else {
-        feed2.scrollTop = prevFeedTop;
-      }
-      window.scrollTo(0, prevY);
-    } else if (el2 && prevOffset !== null) {
-      const delta = el2.getBoundingClientRect().top - prevOffset;
-      window.scrollTo(0, window.scrollY + delta);
-    } else {
-      window.scrollTo(0, prevY);
-    }
-  };
-  restore();
-  requestAnimationFrame(restore);
-  setTimeout(restore, 60);
+  const resBox = document.getElementById(`oral-res-${lineId}`);
+  if (resBox) {
+    const sr = STATE.speechResults[lineId];
+    resBox.innerHTML = renderOralResultCard(lineId, sr, sceneId, nextLineIdx);
+  }
+  updateProgressChip();
+  renderSidebar();
 }
 
 function toggleRevealLine(lineId) {
   STATE.revealedLines[lineId] = !STATE.revealedLines[lineId];
-  renderAppPreserveScroll(lineId);
+  const prevY = window.scrollY;
+  const feed = document.querySelector(".dialogue-feed");
+  const prevFeedTop = feed ? feed.scrollTop : 0;
+  renderApp();
+  const feed2 = document.querySelector(".dialogue-feed");
+  if (feed2) feed2.scrollTop = prevFeedTop;
+  window.scrollTo(0, prevY);
 }
 
 function evaluateSpokenEnglish(spokenText, targetText, customKws) {
@@ -481,7 +467,7 @@ function stopSpeakingPractice(finalizeScore) {
 
   const finishScoring = () => {
     if (!finalizeScore || !activeLineId || !ctx) {
-      if (finalizeScore) renderAppPreserveScroll(activeLineId);
+      if (activeLineId) updateSpeakingUIInPlace(activeLineId, ctx && ctx.sceneId, ctx && ctx.nextLineIdx);
       return;
     }
     const spoken = (ctx.finalTranscript + " " + ctx.interimTranscript).trim();
@@ -510,7 +496,7 @@ function stopSpeakingPractice(finalizeScore) {
       saveState();
       showToast("🎧 录音已保存！可回听原声并与示范音频对比~");
     }
-    renderAppPreserveScroll(activeLineId);
+    updateSpeakingUIInPlace(activeLineId, ctx.sceneId, ctx.nextLineIdx);
   };
 
   if (ORAL_MEDIA.recorder && ORAL_MEDIA.recorder.state === "recording") {
@@ -537,7 +523,7 @@ function stopSpeakingPractice(finalizeScore) {
   }
 }
 
-function selfRateOralPractice(lineId, score, label, sceneId) {
+function selfRateOralPractice(lineId, score, label, sceneId, nextLineIdx) {
   STATE.speechResults[lineId] = {
     mode: "self_rated",
     text: `（自评通过 · ${label}）`,
@@ -553,21 +539,21 @@ function selfRateOralPractice(lineId, score, label, sceneId) {
   if (window.recordTrajectory) recordTrajectory(`完成跟读录音自评：${score} 分`, (sceneId || "ORAL").toUpperCase());
   saveState();
   showToast(`✅ 已记录本次口语自评：${score} 分`);
-  renderAppPreserveScroll(lineId);
+  updateSpeakingUIInPlace(lineId, sceneId, typeof nextLineIdx === "number" ? nextLineIdx : undefined);
 }
 
 function startSpeakingPracticeByIdx(sceneId, idx) {
   const scene = COURSE_DATA.dialogues[sceneId];
   if (!scene || !scene.lines[idx]) return;
   const line = scene.lines[idx];
-  startSpeakingPractice(line.id, line.text, sceneId, "");
+  startSpeakingPractice(line.id, line.text, sceneId, "", idx + 1);
 }
 
 function submitTypedOralByIdx(sceneId, idx) {
   const scene = COURSE_DATA.dialogues[sceneId];
   if (!scene || !scene.lines[idx]) return;
   const line = scene.lines[idx];
-  submitTypedOralPractice(line.id, line.text, sceneId, "");
+  submitTypedOralPractice(line.id, line.text, sceneId, "", idx + 1);
 }
 
 function playMyVoiceRecording(lineId) {
@@ -583,7 +569,7 @@ function playMyVoiceRecording(lineId) {
   a.play().catch(() => {});
 }
 
-function submitTypedOralPractice(lineId, targetText, sceneId, customKwsStr) {
+function submitTypedOralPractice(lineId, targetText, sceneId, customKwsStr, nextLineIdx) {
   const inp = document.getElementById(`typed-oral-${lineId}`);
   const val = (inp?.value || "").trim();
   if (val.length < 4) {
@@ -601,10 +587,10 @@ function submitTypedOralPractice(lineId, targetText, sceneId, customKwsStr) {
   }
   saveState();
   showToast(`${res.stars} 综合得分 ${res.score} 分！`);
-  renderAppPreserveScroll(lineId);
+  updateSpeakingUIInPlace(lineId, sceneId, nextLineIdx);
 }
 
-function startSpeakingPractice(lineId, targetText, sceneId, customKwsStr) {
+function startSpeakingPractice(lineId, targetText, sceneId, customKwsStr, nextLineIdx) {
   // Clicking the button again while recording -> manually stop & score!
   if (STATE.recordingLineId === lineId) {
     stopSpeakingPractice(true);
@@ -619,6 +605,7 @@ function startSpeakingPractice(lineId, targetText, sceneId, customKwsStr) {
     targetText,
     sceneId,
     customKws,
+    nextLineIdx,
     finalTranscript: "",
     interimTranscript: ""
   };
@@ -672,7 +659,7 @@ function startSpeakingPractice(lineId, targetText, sceneId, customKwsStr) {
     } catch (_) {}
   }
 
-  renderAppPreserveScroll(lineId);
+  updateSpeakingUIInPlace(lineId, sceneId, nextLineIdx);
   showToast("🔴 正在录音中... 请从容朗读整句，说完后点击【⏹ 说完了，结束录音】！");
 }
 
@@ -692,9 +679,9 @@ function renderOralResultCard(lineId, sr, sceneId, nextLineIdx) {
         <div style="color:#fde68a;font-size:13px;margin-bottom:8px">💡 ${sr.advice}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <span style="font-size:12.5px;color:var(--text-muted)">听完对比给自己打分：</span>
-          <button class="btn btn-cyan btn-sm" type="button" onclick="event.stopPropagation(); selfRateOralPractice('${lineId}', 92, '流畅地道', '${sceneId}')">⭐⭐⭐ 流畅地道 (92分)</button>
-          <button class="btn btn-outline btn-sm" type="button" onclick="event.stopPropagation(); selfRateOralPractice('${lineId}', 78, '基本清晰', '${sceneId}')">⭐⭐ 基本清晰 (78分)</button>
-          <button class="btn btn-outline btn-sm" type="button" onclick="event.stopPropagation(); selfRateOralPractice('${lineId}', 60, '还需多练', '${sceneId}')">⭐ 再练一遍 (60分)</button>
+          <button class="btn btn-cyan btn-sm" type="button" onclick="event.stopPropagation(); selfRateOralPractice('${lineId}', 92, '流畅地道', '${sceneId}', ${typeof nextLineIdx === "number" ? nextLineIdx : "null"})">⭐⭐⭐ 流畅地道 (92分)</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="event.stopPropagation(); selfRateOralPractice('${lineId}', 78, '基本清晰', '${sceneId}', ${typeof nextLineIdx === "number" ? nextLineIdx : "null"})">⭐⭐ 基本清晰 (78分)</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="event.stopPropagation(); selfRateOralPractice('${lineId}', 60, '还需多练', '${sceneId}', ${typeof nextLineIdx === "number" ? nextLineIdx : "null"})">⭐ 再练一遍 (60分)</button>
         </div>
       </div>
     `;
@@ -797,7 +784,7 @@ function renderMajorFollowUp(chKey) {
         }).join("")}
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn btn-cyan btn-sm" onclick="startSpeakingPractice('${lid}', '${safeM}', '${chKey}', '${fu.keywords.join("||").replace(/'/g, "\\'")}')">${isRec ? "⏹ 停止录音并评分" : "🎤 开口回答本专业追问"}</button>
+        <button id="rec-btn-${lid}" data-default-label="🎤 开口回答本专业追问" class="btn btn-cyan btn-sm" onclick="startSpeakingPractice('${lid}', '${safeM}', '${chKey}', '${fu.keywords.join("||").replace(/'/g, "\\'")}')">${isRec ? "⏹ 停止录音并评分" : "🎤 开口回答本专业追问"}</button>
         <button class="btn btn-outline btn-sm" onclick="document.getElementById('typed-wrap-${lid}').classList.toggle('hidden')">✍️ 没麦克风/打字自测</button>
         <button class="btn btn-outline btn-sm" onclick="toggleRevealLine('${lid}')">${isRev ? "🙈 隐藏高分示范" : "👁️ 查看高分英文示范"}</button>
         <button class="btn btn-outline btn-sm" onclick="speakTextFallback('${safeM}', 'Model Answer')">🔊 听示范朗读</button>
@@ -807,7 +794,7 @@ function renderMajorFollowUp(chKey) {
         <input id="typed-oral-${lid}" type="text" class="rewrite-area" style="min-height:40px;flex:1" placeholder="在这里输入你想说的英文句子，点击右侧立即出 0–100 分评分..." />
         <button class="btn btn-gold btn-sm" onclick="submitTypedOralPractice('${lid}', '${safeM}', '${chKey}', '${fu.keywords.join("||").replace(/'/g, "\\'")}')">立即评分</button>
       </div>
-      ${renderOralResultCard(lid, sr, null, null)}
+      <div id="oral-res-${lid}">${renderOralResultCard(lid, sr, null, null)}</div>
       ${isRev ? `<div class="feedback-box" style="margin-top:10px;font-size:15px"><strong>Model Answer (${m.shortName}):</strong><br/>${fu.model}</div>` : ""}
       </div>
     </details>
@@ -1356,7 +1343,7 @@ function renderDialogueTheater(sceneId) {
                 }).join("")}
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap">
-                <button class="btn ${isRec ? "btn-gold" : "btn-cyan"} btn-sm" type="button" onclick="event.stopPropagation(); startSpeakingPracticeByIdx('${sceneId}', ${idx})">${isRec ? "⏹ 说完了，结束录音并评分" : (hideSentence ? "🎤 开始脱稿录音" : "🎤 开始跟读录音")}</button>
+                <button id="rec-btn-${line.id}" data-default-label="${hideSentence ? "🎤 开始脱稿录音" : "🎤 开始跟读录音"}" class="btn ${isRec ? "btn-gold" : "btn-cyan"} btn-sm" type="button" onclick="event.stopPropagation(); startSpeakingPracticeByIdx('${sceneId}', ${idx})">${isRec ? "⏹ 说完了，结束录音并评分" : (hideSentence ? "🎤 开始脱稿录音" : "🎤 开始跟读录音")}</button>
                 <button class="btn btn-outline btn-sm" type="button" onclick="event.stopPropagation(); document.getElementById('typed-wrap-${line.id}').classList.toggle('hidden')">✍️ 没麦克风/打字自测</button>
                 ${(isBlind && !isNonEnergyJargon) ? `<button class="btn btn-outline btn-sm" type="button" onclick="event.stopPropagation(); toggleRevealLine('${line.id}')">${isRevealed ? "🙈 隐藏原句" : "👁️ 偷看原句"}</button>` : ""}
               </div>
@@ -1364,7 +1351,7 @@ function renderDialogueTheater(sceneId) {
                 <input id="typed-oral-${line.id}" type="text" class="rewrite-area" style="min-height:38px;flex:1" placeholder="输入你想说的英文句子，点右侧立刻出 0–100 分评语..." />
                 <button class="btn btn-gold btn-sm" type="button" onclick="event.stopPropagation(); submitTypedOralByIdx('${sceneId}', ${idx})">立即评分</button>
               </div>
-              ${renderOralResultCard(line.id, sr, sceneId, idx + 1)}
+              <div id="oral-res-${line.id}">${renderOralResultCard(line.id, sr, sceneId, idx + 1)}</div>
             </div>
           ` : `
             <div class="line-en">${highlightEngineeringTerms(line.text)}</div>
