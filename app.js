@@ -2220,8 +2220,8 @@ function renderChapter1() {
           <button class="subtab ${STATE.ch1ResumeTab === "check" ? "active" : ""}" onclick="STATE.ch1ResumeTab='check';renderApp()">③ 佳句鉴定 & 规范要点</button>
         </div>
         ${STATE.ch1ResumeTab === "order" ? `
-          <h2 style="margin-bottom:14px">① 倒金字塔简历排序挑战</h2>
-          ${c1.reversePyramid.map(sec => {
+          <h2 style="margin-bottom:14px">① 倒金字塔简历排序挑战（已打乱顺序，请按 HR 15 秒扫读优先级依次点击）</h2>
+          ${[3, 6, 1, 4, 0, 5, 2].map(si => c1.reversePyramid[si]).filter(Boolean).map(sec => {
             const pos = STATE.ch1Order.indexOf(sec.id);
             const selected = pos !== -1;
             return `
@@ -2297,12 +2297,14 @@ function renderChapter1() {
           <h2 style="margin-bottom:14px">③ 简历佳句 A/B 鉴定（选出更专业的表达）</h2>
           ${c1.bulletAB.map((item, idx) => {
             const done = STATE.ch1ABDone[idx];
+            const strongFirst = idx % 2 === 1;
+            const weakBtn = `<button class="ab-choice ${done === false ? "wrong" : ""}" onclick="pickCh1AB(${idx}, false)">${item.weak}</button>`;
+            const strongBtn = `<button class="ab-choice ${done === true ? "correct" : ""}" onclick="pickCh1AB(${idx}, true)">${item.strong}</button>`;
             return `
               <div class="ab-card">
                 <strong style="font-size:16px">案例 ${idx + 1}：${item.topic}</strong>
                 <div class="ab-options">
-                  <button class="ab-choice ${done === false ? "wrong" : ""}" onclick="pickCh1AB(${idx}, false)">${item.weak}</button>
-                  <button class="ab-choice ${done === true ? "correct" : ""}" onclick="pickCh1AB(${idx}, true)">${item.strong}</button>
+                  ${strongFirst ? strongBtn + weakBtn : weakBtn + strongBtn}
                 </div>
                 ${done !== undefined ? `<div class="feedback-box ${done ? "" : "warn"}">${done ? "✅ 眼光精准！" : "❌ 这句太笼统啦！"} ${item.why}</div>` : ""}
               </div>
@@ -2339,11 +2341,14 @@ function renderChapter1() {
                 </button>
               `).join("")}
             </div>
-            ${c1.coverLetterPatterns.map((p, i) => `
-              <div class="order-item ${STATE.ch1CLMatches[i] ? "selected" : ""}" onclick="matchCLPattern(${i})">
-                <div class="en-primary" style="font-size:16.5px;font-weight:600">${p.pattern}</div>
-              </div>
-            `).join("")}
+            ${[2, 4, 0, 3, 1].filter(i => c1.coverLetterPatterns[i]).map(i => {
+              const p = c1.coverLetterPatterns[i];
+              return `
+                <div class="order-item ${STATE.ch1CLMatches[i] ? "selected" : ""}" onclick="matchCLPattern(${i})">
+                  <div class="en-primary" style="font-size:16.5px;font-weight:600">${p.pattern}</div>
+                </div>
+              `;
+            }).join("")}
           ` : `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
               <h2>✍️ ${rx.title}</h2>
@@ -2689,11 +2694,14 @@ function renderChapter2() {
               </button>
             `).join("")}
           </div>
-          ${c2.clauseMatches.map((m, i) => `
-            <div class="order-item ${STATE.ch2ClauseMatches[i] ? "selected" : ""}" onclick="matchCh2Clause(${i})">
-              <div class="en-primary" style="font-size:16.5px;font-weight:600">${m.pattern}</div>
-            </div>
-          `).join("")}
+          ${[2, 0, 3, 1].filter(i => c2.clauseMatches[i]).map(i => {
+            const m = c2.clauseMatches[i];
+            return `
+              <div class="order-item ${STATE.ch2ClauseMatches[i] ? "selected" : ""}" onclick="matchCh2Clause(${i})">
+                <div class="en-primary" style="font-size:16.5px;font-weight:600">${m.pattern}</div>
+              </div>
+            `;
+          }).join("")}
         ` : `
           <h2 style="margin-bottom:12px">✉️ 实战改写：把口语邮件变成正式海外派遣问询函</h2>
           <div class="ab-card">
@@ -2912,9 +2920,10 @@ function renderChapter3() {
                 <div class="ab-card">
                   <strong style="font-size:15px;color:var(--gold-bright)">${titles[ki]}</strong>
                   <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
-                    ${b.options[k].map((opt, oi) => `
-                      <button class="ab-choice ${STATE.ch3LOIChoices[k] === oi ? (oi === 0 ? "correct" : "wrong") : ""}" onclick="STATE.ch3LOIChoices['${k}']=${oi};renderApp()">${opt}</button>
-                    `).join("")}
+                    ${((k === "scope" ? [0, 1] : [1, 0]).filter(oi => b.options[k][oi] !== undefined)).map(oi => {
+                      const opt = b.options[k][oi];
+                      return `<button class="ab-choice ${STATE.ch3LOIChoices[k] === oi ? (oi === 0 ? "correct" : "wrong") : ""}" onclick="STATE.ch3LOIChoices['${k}']=${oi};renderApp()">${opt}</button>`;
+                    }).join("")}
                   </div>
                 </div>
               `;
@@ -3180,9 +3189,16 @@ function buildStandardChapterView(cfg) {
             return `
               <div class="ab-card" style="margin:0">
                 <strong style="display:block;margin-bottom:10px;font-size:15.5px">${qi + 1}. ${q.q}</strong>
-                ${q.options.map((opt, oi) => `
-                  <button class="ab-choice ${done !== undefined && oi === q.answer ? "correct" : ""}" style="width:100%;margin-bottom:8px" onclick="answerExtraQuiz(${cfg.num}, ${qi}, ${oi}, ${q.answer}, '${q.q.replace(/'/g, "\\'")}', '${q.explain.replace(/'/g, "\\'")}')">${opt}</button>
-                `).join("")}
+                ${(() => {
+                  const n = q.options.length;
+                  const shift = (cfg.num + qi * 2) % n;
+                  const labels = ["A. ", "B. ", "C. ", "D. "];
+                  return Array.from({ length: n }, (_, pos) => {
+                    const oi = (pos + shift) % n;
+                    const cleanOpt = q.options[oi].replace(/^[A-D]\.\s*/, "");
+                    return `<button class="ab-choice ${done !== undefined && oi === q.answer ? "correct" : ""}" style="width:100%;margin-bottom:8px" onclick="answerExtraQuiz(${cfg.num}, ${qi}, ${oi}, ${q.answer}, '${q.q.replace(/'/g, "\\'")}', '${q.explain.replace(/'/g, "\\'")}')">${labels[pos]}${cleanOpt}</button>`;
+                  }).join("");
+                })()}
                 ${done !== undefined ? `<div class="feedback-box ${done ? "" : "warn"}">${done ? "✅ 判断精准！" : "❌ 注意避坑："} ${q.explain}</div>` : ""}
               </div>
             `;
