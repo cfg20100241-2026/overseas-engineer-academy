@@ -1,5 +1,5 @@
 // Minimal Service Worker enabling PWA "Add to Home Screen" standalone app experience
-const CACHE_NAME = "overseas-engineer-pwa-v2";
+const CACHE_NAME = "overseas-engineer-pwa-v3";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

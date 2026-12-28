@@ -379,32 +379,39 @@ function toggleRolePlayBlind(sceneId) {
 function renderAppPreserveScroll(focusLineId) {
   const prevY = window.scrollY;
   const feed = document.querySelector(".dialogue-feed");
-  const prevFeedTop = feed ? feed.scrollTop : 0;
-  let prevLineOffsetInFeed = null;
-  if (focusLineId && feed) {
-    const el = feed.querySelector(`[data-line-id="${focusLineId}"]`);
-    if (el) prevLineOffsetInFeed = el.getBoundingClientRect().top - feed.getBoundingClientRect().top;
+  const isInnerScroll = !!(feed && feed.scrollHeight > feed.clientHeight + 4);
+  const prevFeedTop = isInnerScroll ? feed.scrollTop : 0;
+  let prevOffset = null;
+  if (focusLineId) {
+    const el = document.querySelector(`[data-line-id="${focusLineId}"]`);
+    if (el) {
+      prevOffset = isInnerScroll
+        ? (el.getBoundingClientRect().top - feed.getBoundingClientRect().top)
+        : el.getBoundingClientRect().top;
+    }
   }
   renderApp();
   const restore = () => {
     const feed2 = document.querySelector(".dialogue-feed");
-    if (feed2) {
-      if (focusLineId && prevLineOffsetInFeed !== null) {
-        const el2 = feed2.querySelector(`[data-line-id="${focusLineId}"]`);
-        if (el2) {
-          const curOffset = el2.getBoundingClientRect().top - feed2.getBoundingClientRect().top;
-          feed2.scrollTop += (curOffset - prevLineOffsetInFeed);
-        } else {
-          feed2.scrollTop = prevFeedTop;
-        }
+    const el2 = focusLineId ? document.querySelector(`[data-line-id="${focusLineId}"]`) : null;
+    if (isInnerScroll && feed2) {
+      if (el2 && prevOffset !== null) {
+        const curOffset = el2.getBoundingClientRect().top - feed2.getBoundingClientRect().top;
+        feed2.scrollTop += (curOffset - prevOffset);
       } else {
         feed2.scrollTop = prevFeedTop;
       }
+      window.scrollTo(0, prevY);
+    } else if (el2 && prevOffset !== null) {
+      const delta = el2.getBoundingClientRect().top - prevOffset;
+      window.scrollTo(0, window.scrollY + delta);
+    } else {
+      window.scrollTo(0, prevY);
     }
-    window.scrollTo(0, prevY);
   };
   restore();
   requestAnimationFrame(restore);
+  setTimeout(restore, 60);
 }
 
 function toggleRevealLine(lineId) {
