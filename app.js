@@ -360,7 +360,7 @@ function toggleRolePlay(sceneId) {
   stopAllAudio();
   STATE.rolePlayScenes[sceneId] = !STATE.rolePlayScenes[sceneId];
   const on = STATE.rolePlayScenes[sceneId];
-  const protagonist = sceneId.startsWith("ch3_") ? "张伟 (Zhang Wei)" : "李伟 (Li Wei)";
+  const protagonist = getStudentRoleForScene(sceneId).label;
   ORAL_MEDIA.waitingLineId = null;
   showToast(on ? `🎤 已进入角色扮演模式！点【▶ 开始实战对练】，对手说完会自动停在 ${protagonist} 等你开口~` : "已切回普通精听剧场模式");
   renderApp();
@@ -425,18 +425,111 @@ function evaluateSpokenEnglish(spokenText, targetText, customKws) {
   return { text: spokenClean, hits, missed, total: kws.length, kwScore, completeness, fluency, score, tier, stars, advice };
 }
 
-function stopSpeakingPractice() {
-  if (STATE.recognition) {
-    try { STATE.recognition.stop(); } catch (_) {}
-  }
-  if (ORAL_MEDIA.recorder && ORAL_MEDIA.recorder.state === "recording") {
-    try { ORAL_MEDIA.recorder.stop(); } catch (_) {}
-  }
-  if (ORAL_MEDIA.stream) {
-    ORAL_MEDIA.stream.getTracks().forEach(t => t.stop());
-    ORAL_MEDIA.stream = null;
-  }
+function stopSpeakingPractice(finalizeScore) {
+  const activeLineId = STATE.recordingLineId;
+  const ctx = ORAL_MEDIA.activeCtx;
   STATE.recordingLineId = null;
+  ORAL_MEDIA.activeCtx = null;
+
+  if (STATE.recognition) {
+    try {
+      STATE.recognition.onresult = null;
+      STATE.recognition.onerror = null;
+      STATE.recognition.onend = null;
+      STATE.recognition.stop();
+    } catch (_) {}
+    STATE.recognition = null;
+  }
+
+  const finishScoring = () => {
+    if (!finalizeScore || !activeLineId || !ctx) {
+      renderApp();
+      return;
+    }
+    const spoken = (ctx.finalTranscript + " " + ctx.interimTranscript).trim();
+    if (spoken.length >= 2) {
+      const res = evaluateSpokenEnglish(spoken, ctx.targetText, ctx.customKws);
+      STATE.speechResults[activeLineId] = res;
+      STATE.playedLines.add(activeLineId);
+      if (res.score < 60 && window.recordMistake) {
+        recordMistake(`oral_${activeLineId}`, `口语实战表达待加强 (${res.score}分)`, (ctx.sceneId || "ORAL").toUpperCase(), res.advice);
+      } else if (window.recordTrajectory) {
+        recordTrajectory(`完成口语实战评分：${res.score} 分`, (ctx.sceneId || "ORAL").toUpperCase());
+      }
+      saveState();
+      showToast(`${res.stars} 录音结束！口语综合得分 ${res.score} 分`);
+    } else {
+      // Local voice recorded cleanly even if browser Speech API was unreachable (e.g. network restriction)
+      STATE.speechResults[activeLineId] = {
+        mode: "voice_only",
+        text: "",
+        score: null,
+        tier: "mid",
+        stars: "🎙️",
+        advice: "你的原声录音已保存！请点击【🎧 回放我刚才的录音】与【🔊 听示范】对比语调，并在下方自评过关（或用打字自测获取关键词评分）。"
+      };
+      STATE.playedLines.add(activeLineId);
+      saveState();
+      showToast("🎧 录音已保存！可回听原声并与示范音频对比~");
+    }
+    renderApp();
+  };
+
+  if (ORAL_MEDIA.recorder && ORAL_MEDIA.recorder.state === "recording") {
+    ORAL_MEDIA.recorder.onstop = () => {
+      if (ORAL_MEDIA.chunks && ORAL_MEDIA.chunks.length && activeLineId) {
+        const blob = new Blob(ORAL_MEDIA.chunks, { type: ORAL_MEDIA.recorder.mimeType || "audio/webm" });
+        if (ORAL_MEDIA.audioUrls[activeLineId]) URL.revokeObjectURL(ORAL_MEDIA.audioUrls[activeLineId]);
+        ORAL_MEDIA.audioUrls[activeLineId] = URL.createObjectURL(blob);
+      }
+      if (ORAL_MEDIA.stream) {
+        ORAL_MEDIA.stream.getTracks().forEach(t => t.stop());
+        ORAL_MEDIA.stream = null;
+      }
+      ORAL_MEDIA.recorder = null;
+      finishScoring();
+    };
+    try { ORAL_MEDIA.recorder.stop(); } catch (_) { finishScoring(); }
+  } else {
+    if (ORAL_MEDIA.stream) {
+      ORAL_MEDIA.stream.getTracks().forEach(t => t.stop());
+      ORAL_MEDIA.stream = null;
+    }
+    finishScoring();
+  }
+}
+
+function selfRateOralPractice(lineId, score, label, sceneId) {
+  STATE.speechResults[lineId] = {
+    mode: "self_rated",
+    text: `（自评通过 · ${label}）`,
+    score,
+    tier: score >= 85 ? "high" : (score >= 70 ? "mid" : "low"),
+    stars: score >= 85 ? "⭐⭐⭐" : (score >= 70 ? "⭐⭐" : "⭐"),
+    kwScore: score,
+    completeness: score,
+    fluency: score,
+    advice: score >= 85 ? "非常棒！继续保持大声开口练习的节奏，准备进入下一句对话吧~" : "建议再听一遍地道示范，模仿重音与连读后再录一次！"
+  };
+  STATE.playedLines.add(lineId);
+  if (window.recordTrajectory) recordTrajectory(`完成跟读录音自评：${score} 分`, (sceneId || "ORAL").toUpperCase());
+  saveState();
+  showToast(`✅ 已记录本次口语自评：${score} 分`);
+  renderApp();
+}
+
+function startSpeakingPracticeByIdx(sceneId, idx) {
+  const scene = COURSE_DATA.dialogues[sceneId];
+  if (!scene || !scene.lines[idx]) return;
+  const line = scene.lines[idx];
+  startSpeakingPractice(line.id, line.text, sceneId, "");
+}
+
+function submitTypedOralByIdx(sceneId, idx) {
+  const scene = COURSE_DATA.dialogues[sceneId];
+  if (!scene || !scene.lines[idx]) return;
+  const line = scene.lines[idx];
+  submitTypedOralPractice(line.id, line.text, sceneId, "");
 }
 
 function playMyVoiceRecording(lineId) {
@@ -474,99 +567,107 @@ function submitTypedOralPractice(lineId, targetText, sceneId, customKwsStr) {
 }
 
 function startSpeakingPractice(lineId, targetText, sceneId, customKwsStr) {
+  // Clicking the button again while recording -> manually stop & score!
   if (STATE.recordingLineId === lineId) {
-    stopSpeakingPractice();
-    renderApp();
+    stopSpeakingPractice(true);
     return;
   }
   stopAllAudio();
-  stopSpeakingPractice();
+  stopSpeakingPractice(false);
 
-  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRec) {
-    const box = document.getElementById(`typed-wrap-${lineId}`);
-    if (box) box.classList.remove("hidden");
-    showToast("当前浏览器不支持语音识别，已为你打开【打字模拟口语评分】输入框（推荐使用 Edge/Chrome 开麦）！");
-    return;
-  }
+  const customKws = customKwsStr ? customKwsStr.split("||").filter(Boolean) : null;
+  ORAL_MEDIA.activeCtx = {
+    lineId,
+    targetText,
+    sceneId,
+    customKws,
+    finalTranscript: "",
+    interimTranscript: ""
+  };
+  STATE.recordingLineId = lineId;
+  ORAL_MEDIA.waitingLineId = null;
 
-  // Start optional MediaRecorder so student can replay their own voice
+  // 1. Primary: Local browser MediaRecorder (100% offline/China-friendly, NEVER auto-skips!)
   if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) {
     navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+      if (STATE.recordingLineId !== lineId) {
+        stream.getTracks().forEach(t => t.stop());
+        return;
+      }
       ORAL_MEDIA.stream = stream;
       ORAL_MEDIA.chunks = [];
       const mr = new MediaRecorder(stream);
       ORAL_MEDIA.recorder = mr;
       mr.ondataavailable = ev => { if (ev.data.size > 0) ORAL_MEDIA.chunks.push(ev.data); };
-      mr.onstop = () => {
-        if (ORAL_MEDIA.chunks.length) {
-          const blob = new Blob(ORAL_MEDIA.chunks, { type: "audio/webm" });
-          if (ORAL_MEDIA.audioUrls[lineId]) URL.revokeObjectURL(ORAL_MEDIA.audioUrls[lineId]);
-          ORAL_MEDIA.audioUrls[lineId] = URL.createObjectURL(blob);
-        }
-        if (ORAL_MEDIA.stream) {
-          ORAL_MEDIA.stream.getTracks().forEach(t => t.stop());
-          ORAL_MEDIA.stream = null;
-        }
-        renderApp();
-      };
       mr.start();
-    }).catch(() => {});
+    }).catch(() => {
+      showToast("⚠️ 未获取到麦克风权限，你仍可点【✍️ 打字自测】完成口语评分~");
+    });
   }
 
-  const customKws = customKwsStr ? customKwsStr.split("||").filter(Boolean) : null;
-  const rec = new SpeechRec();
-  rec.lang = STATE.accent === "uk" ? "en-GB" : "en-US";
-  rec.interimResults = false;
-  rec.maxAlternatives = 1;
-  STATE.recordingLineId = lineId;
-  STATE.recognition = rec;
-  ORAL_MEDIA.waitingLineId = null;
+  // 2. Optional silent helper: Web Speech API in continuous mode (accumulates text ONLY; NEVER auto-stops!)
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SpeechRec) {
+    try {
+      const rec = new SpeechRec();
+      rec.lang = STATE.accent === "uk" ? "en-GB" : "en-US";
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+      STATE.recognition = rec;
+
+      rec.onresult = (e) => {
+        if (!ORAL_MEDIA.activeCtx || STATE.recordingLineId !== lineId) return;
+        let fin = "";
+        let inter = "";
+        for (let i = 0; i < e.results.length; i++) {
+          if (e.results[i].isFinal) fin += e.results[i][0].transcript + " ";
+          else inter += e.results[i][0].transcript + " ";
+        }
+        ORAL_MEDIA.activeCtx.finalTranscript = fin.trim();
+        ORAL_MEDIA.activeCtx.interimTranscript = inter.trim();
+      };
+      // Silently ignore network/no-speech errors so local recording NEVER aborts!
+      rec.onerror = () => {};
+      rec.onend = () => {};
+      rec.start();
+    } catch (_) {}
+  }
+
   renderApp();
-  showToast("🎙️ 正在聆听你的英语表达... 说完停顿 1 秒或点【⏹ 停止评分】即可出分！");
-
-  rec.onresult = (e) => {
-    const spoken = e.results[0][0].transcript || "";
-    const res = evaluateSpokenEnglish(spoken, targetText, customKws);
-    STATE.speechResults[lineId] = res;
-    STATE.playedLines.add(lineId);
-    stopSpeakingPractice();
-    if (res.score < 60 && window.recordMistake) {
-      recordMistake(`oral_${lineId}`, `口语实战表达待加强 (${res.score}分)`, (sceneId || "ORAL").toUpperCase(), res.advice);
-    } else if (window.recordTrajectory) {
-      recordTrajectory(`完成口语实战评分：${res.score} 分`, (sceneId || "ORAL").toUpperCase());
-    }
-    saveState();
-    showToast(`${res.stars} 识别完成！口语综合得分 ${res.score} 分`);
-    renderApp();
-  };
-
-  rec.onerror = () => {
-    stopSpeakingPractice();
-    showToast("未检测到麦克风声音，请检查权限，或点【✍️ 没麦克风/打字自测】体验同款评分~");
-    renderApp();
-  };
-
-  rec.onend = () => {
-    if (STATE.recordingLineId === lineId) {
-      stopSpeakingPractice();
-      renderApp();
-    }
-  };
-
-  rec.start();
+  showToast("🔴 正在录音中... 请从容朗读整句，说完后点击【⏹ 说完了，结束录音】！");
 }
 
 function renderOralResultCard(lineId, sr, sceneId, nextLineIdx) {
   if (!sr) return "";
   const hasAudio = !!ORAL_MEDIA.audioUrls[lineId];
+  if (sr.mode === "voice_only") {
+    return `
+      <div class="speech-transcript">
+        <div class="oral-score-head">
+          <span class="oral-score-pill mid">🎙️ 录音已保存 · 请回听对比示范</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            ${hasAudio ? `<button class="play-line-btn" type="button" onclick="event.stopPropagation(); playMyVoiceRecording('${lineId}')">🎧 回放我刚才的录音</button>` : ""}
+            ${(sceneId && typeof nextLineIdx === "number") ? `<button class="btn btn-gold btn-sm" type="button" onclick="event.stopPropagation(); continueRolePlayFrom('${sceneId}', ${nextLineIdx})">继续下一句 →</button>` : ""}
+          </div>
+        </div>
+        <div style="color:#fde68a;font-size:13px;margin-bottom:8px">💡 ${sr.advice}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <span style="font-size:12.5px;color:var(--text-muted)">听完对比给自己打分：</span>
+          <button class="btn btn-cyan btn-sm" type="button" onclick="event.stopPropagation(); selfRateOralPractice('${lineId}', 92, '流畅地道', '${sceneId}')">⭐⭐⭐ 流畅地道 (92分)</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="event.stopPropagation(); selfRateOralPractice('${lineId}', 78, '基本清晰', '${sceneId}')">⭐⭐ 基本清晰 (78分)</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="event.stopPropagation(); selfRateOralPractice('${lineId}', 60, '还需多练', '${sceneId}')">⭐ 再练一遍 (60分)</button>
+        </div>
+      </div>
+    `;
+  }
   return `
     <div class="speech-transcript">
       <div class="oral-score-head">
         <span class="oral-score-pill ${sr.tier || "mid"}">${sr.stars || "⭐⭐"} 口语综合评分：${sr.score ?? 75} 分</span>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          ${hasAudio ? `<button class="play-line-btn" type="button" onclick="playMyVoiceRecording('${lineId}')">🎧 回放我刚才的录音</button>` : ""}
-          ${(sceneId && typeof nextLineIdx === "number") ? `<button class="btn btn-gold btn-sm" type="button" onclick="continueRolePlayFrom('${sceneId}', ${nextLineIdx})">继续下一句对话 →</button>` : ""}
+          ${hasAudio ? `<button class="play-line-btn" type="button" onclick="event.stopPropagation(); playMyVoiceRecording('${lineId}')">🎧 回放我刚才的录音</button>` : ""}
+          ${(sceneId && typeof nextLineIdx === "number") ? `<button class="btn btn-gold btn-sm" type="button" onclick="event.stopPropagation(); continueRolePlayFrom('${sceneId}', ${nextLineIdx})">继续下一句对话 →</button>` : ""}
         </div>
       </div>
       <div style="margin-bottom:6px"><strong>🗣️ 你刚才说的是：</strong>"${sr.text}"</div>
@@ -1214,13 +1315,13 @@ function renderDialogueTheater(sceneId) {
                 }).join("")}
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap">
-                <button class="btn ${isRec ? "btn-gold" : "btn-cyan"} btn-sm" type="button" onclick="startSpeakingPractice('${line.id}', '${safeText}', '${sceneId}', '')">${isRec ? "⏹ 停止录音并立即评分" : (hideSentence ? "🎤 脱稿开口说英语" : "🎤 看着原句跟读打分")}</button>
-                <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('typed-wrap-${line.id}').classList.toggle('hidden')">✍️ 没麦克风/打字自测</button>
-                ${(isBlind && !isNonEnergyJargon) ? `<button class="btn btn-outline btn-sm" type="button" onclick="toggleRevealLine('${line.id}')">${isRevealed ? "🙈 隐藏原句" : "👁️ 偷看原句"}</button>` : ""}
+                <button class="btn ${isRec ? "btn-gold" : "btn-cyan"} btn-sm" type="button" onclick="event.stopPropagation(); startSpeakingPracticeByIdx('${sceneId}', ${idx})">${isRec ? "⏹ 说完了，结束录音并评分" : (hideSentence ? "🎤 开始脱稿录音" : "🎤 开始跟读录音")}</button>
+                <button class="btn btn-outline btn-sm" type="button" onclick="event.stopPropagation(); document.getElementById('typed-wrap-${line.id}').classList.toggle('hidden')">✍️ 没麦克风/打字自测</button>
+                ${(isBlind && !isNonEnergyJargon) ? `<button class="btn btn-outline btn-sm" type="button" onclick="event.stopPropagation(); toggleRevealLine('${line.id}')">${isRevealed ? "🙈 隐藏原句" : "👁️ 偷看原句"}</button>` : ""}
               </div>
-              <div id="typed-wrap-${line.id}" class="hidden" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+              <div id="typed-wrap-${line.id}" class="hidden" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap" onclick="event.stopPropagation()">
                 <input id="typed-oral-${line.id}" type="text" class="rewrite-area" style="min-height:38px;flex:1" placeholder="输入你想说的英文句子，点右侧立刻出 0–100 分评语..." />
-                <button class="btn btn-gold btn-sm" type="button" onclick="submitTypedOralPractice('${line.id}', '${safeText}', '${sceneId}', '')">立即评分</button>
+                <button class="btn btn-gold btn-sm" type="button" onclick="event.stopPropagation(); submitTypedOralByIdx('${sceneId}', ${idx})">立即评分</button>
               </div>
               ${renderOralResultCard(line.id, sr, sceneId, idx + 1)}
             </div>
@@ -1290,10 +1391,13 @@ function renderDialogueTheater(sceneId) {
         ${linesHtml}
       </div>
 
-      <div class="takeaways-box">
-        <strong>💡 本场核心要点与表达策略（提示：点击台词中带黄色下划线的工程术语可立即查看中文释义）：</strong>
-        <ul>${scene.keyTakeaways.map(t => `<li>${t}</li>`).join("")}</ul>
-      </div>
+      <details class="takeaways-box">
+        <summary style="cursor:pointer;font-weight:700;color:var(--gold-bright);list-style:none;display:flex;align-items:center;justify-content:space-between">
+          <span>💡 本场核心要点与表达策略（点击展开 / 默认收起不干扰朗读）</span>
+          <span style="font-size:12px;color:var(--text-muted)">▾ 展开查看</span>
+        </summary>
+        <ul style="margin-top:10px">${scene.keyTakeaways.map(t => `<li>${t}</li>`).join("")}</ul>
+      </details>
     </div>
   `;
 }
