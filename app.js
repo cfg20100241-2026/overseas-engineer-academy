@@ -378,19 +378,27 @@ function toggleRolePlayBlind(sceneId) {
 
 function renderAppPreserveScroll(focusLineId) {
   const prevY = window.scrollY;
-  let prevTop = null;
-  if (focusLineId) {
-    const el = document.querySelector(`[data-line-id="${focusLineId}"]`);
-    if (el) prevTop = el.getBoundingClientRect().top;
+  const feed = document.querySelector(".dialogue-feed");
+  const prevFeedTop = feed ? feed.scrollTop : 0;
+  let prevLineOffsetInFeed = null;
+  if (focusLineId && feed) {
+    const el = feed.querySelector(`[data-line-id="${focusLineId}"]`);
+    if (el) prevLineOffsetInFeed = el.getBoundingClientRect().top - feed.getBoundingClientRect().top;
   }
   renderApp();
   const restore = () => {
-    if (focusLineId && prevTop !== null) {
-      const el2 = document.querySelector(`[data-line-id="${focusLineId}"]`);
-      if (el2) {
-        const delta = el2.getBoundingClientRect().top - prevTop;
-        window.scrollTo(0, window.scrollY + delta);
-        return;
+    const feed2 = document.querySelector(".dialogue-feed");
+    if (feed2) {
+      if (focusLineId && prevLineOffsetInFeed !== null) {
+        const el2 = feed2.querySelector(`[data-line-id="${focusLineId}"]`);
+        if (el2) {
+          const curOffset = el2.getBoundingClientRect().top - feed2.getBoundingClientRect().top;
+          feed2.scrollTop += (curOffset - prevLineOffsetInFeed);
+        } else {
+          feed2.scrollTop = prevFeedTop;
+        }
+      } else {
+        feed2.scrollTop = prevFeedTop;
       }
     }
     window.scrollTo(0, prevY);
@@ -466,7 +474,7 @@ function stopSpeakingPractice(finalizeScore) {
 
   const finishScoring = () => {
     if (!finalizeScore || !activeLineId || !ctx) {
-      renderAppPreserveScroll(activeLineId);
+      if (finalizeScore) renderAppPreserveScroll(activeLineId);
       return;
     }
     const spoken = (ctx.finalTranscript + " " + ctx.interimTranscript).trim();
