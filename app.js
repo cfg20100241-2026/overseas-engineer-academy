@@ -1,6 +1,17 @@
 // Overseas Engineer Academy — Interactive 3-Chapter Web Application
 // Supports authentic UK & US Neural MP3 voices, visual-novel dialogue theaters, and hands-on STEM exercises
 
+// Merge Chapters 4-7 data into COURSE_DATA when loaded
+if (window.COURSE_DATA && window.EXTRA_CHARACTERS) {
+  Object.assign(COURSE_DATA.characters, window.EXTRA_CHARACTERS);
+}
+if (window.COURSE_DATA && window.EXTRA_DIALOGUES) {
+  Object.assign(COURSE_DATA.dialogues, window.EXTRA_DIALOGUES);
+}
+if (window.COURSE_DATA && window.EXTRA_CHAPTERS) {
+  Object.assign(COURSE_DATA, window.EXTRA_CHAPTERS);
+}
+
 const STATE = {
   view: "home",
   accent: "uk", // "uk" | "us"
@@ -8,12 +19,26 @@ const STATE = {
   rewriteMode: "major", // "major" | "common"
   speed: 1.0,
   hideCn: false,
+  sidebarOpen: window.innerWidth >= 1040 && !document.body.classList.contains("app-mobile-mode"),
+  expandedCh: "ch1",
   selectedMapNode: "beijing", // "beijing" | "jeddah" | "riyadh" | "jakarta"
   litOverrides: {}, // allows demo/manual lighting of chapters on the map
   tourTimer: null,
   ch1Step: 0,
   ch2Step: 0,
   ch3Step: 0,
+  ch4Step: 0,
+  ch5Step: 0,
+  ch6Step: 0,
+  ch7Step: 0,
+  ch4Doc: "p1",
+  ch5Doc: "d1",
+  ch6Doc: "m1",
+  ch7Doc: "h1",
+  ch4Quiz: {},
+  ch5Quiz: {},
+  ch6Quiz: {},
+  ch7Quiz: {},
   lastLocation: null, // { view, step, label }
   visitedTasks: {},   // { "ch1_0": true, ... }
   vocabQuiz: { active: false, ch: 1, idx: 0, score: 0, answered: null, showWord: false },
@@ -87,6 +112,14 @@ function saveState() {
       ch1Step: STATE.ch1Step,
       ch2Step: STATE.ch2Step,
       ch3Step: STATE.ch3Step,
+      ch4Step: STATE.ch4Step,
+      ch5Step: STATE.ch5Step,
+      ch6Step: STATE.ch6Step,
+      ch7Step: STATE.ch7Step,
+      ch4Quiz: STATE.ch4Quiz,
+      ch5Quiz: STATE.ch5Quiz,
+      ch6Quiz: STATE.ch6Quiz,
+      ch7Quiz: STATE.ch7Quiz,
       lastLocation: STATE.lastLocation,
       visitedTasks: STATE.visitedTasks,
       phrasebook: STATE.phrasebook
@@ -148,6 +181,14 @@ function loadState() {
     if (typeof data.ch1Step === "number") STATE.ch1Step = data.ch1Step;
     if (typeof data.ch2Step === "number") STATE.ch2Step = data.ch2Step;
     if (typeof data.ch3Step === "number") STATE.ch3Step = data.ch3Step;
+    if (typeof data.ch4Step === "number") STATE.ch4Step = data.ch4Step;
+    if (typeof data.ch5Step === "number") STATE.ch5Step = data.ch5Step;
+    if (typeof data.ch6Step === "number") STATE.ch6Step = data.ch6Step;
+    if (typeof data.ch7Step === "number") STATE.ch7Step = data.ch7Step;
+    if (data.ch4Quiz) STATE.ch4Quiz = data.ch4Quiz;
+    if (data.ch5Quiz) STATE.ch5Quiz = data.ch5Quiz;
+    if (data.ch6Quiz) STATE.ch6Quiz = data.ch6Quiz;
+    if (data.ch7Quiz) STATE.ch7Quiz = data.ch7Quiz;
     if (data.lastLocation) STATE.lastLocation = data.lastLocation;
     if (data.visitedTasks) STATE.visitedTasks = data.visitedTasks;
     if (Array.isArray(data.phrasebook)) STATE.phrasebook = data.phrasebook;
@@ -749,6 +790,14 @@ function playAudioItem(itemId, speakerId, fallbackText, onEndedCallback) {
   audio.play().catch(() => {});
 }
 
+function getStudentRoleForScene(sceneId) {
+  if (sceneId.startsWith("ch3_") || sceneId.startsWith("ch4_")) return { id: "zhang_wei", label: "张伟" };
+  if (sceneId.startsWith("ch5_")) return { id: "mr_liu", label: "刘总监" };
+  if (sceneId.startsWith("ch6_")) return { id: "li_ming", label: "李明" };
+  if (sceneId.startsWith("ch7_")) return { id: "sun_qiang", label: "孙强" };
+  return { id: "li_wei", label: "李伟" };
+}
+
 function continueRolePlayFrom(sceneId, startIdx) {
   stopAllAudio();
   const scene = COURSE_DATA.dialogues[sceneId];
@@ -758,7 +807,7 @@ function continueRolePlayFrom(sceneId, startIdx) {
   }
   const isRolePlay = !!STATE.rolePlayScenes[sceneId];
   const isBlind = !!STATE.rolePlayBlind[sceneId];
-  const studentRole = sceneId.startsWith("ch3_") ? "zhang_wei" : "li_wei";
+  const studentRole = getStudentRoleForScene(sceneId).id;
   STATE.autoPlaySceneId = sceneId;
   STATE.autoPlayIdx = startIdx;
   const btn = document.getElementById(`autoplay-${sceneId}`);
@@ -870,12 +919,193 @@ function updateProgressChip() {
 // ============================================================
 // NAVIGATION
 // ============================================================
+// ============================================================
+// COLLAPSIBLE LEFT SIDEBAR, PWA INSTALL & PER-CHAPTER RADAR
+// ============================================================
+let DEFERRED_PWA_PROMPT = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  DEFERRED_PWA_PROMPT = e;
+});
+
+function dismissAppSplash() {
+  const el = document.getElementById("appSplashCover");
+  if (el) el.classList.add("hidden");
+  sessionStorage.setItem("sinopower_splash_seen", "1");
+}
+
+function triggerPwaInstall() {
+  if (DEFERRED_PWA_PROMPT) {
+    DEFERRED_PWA_PROMPT.prompt();
+    DEFERRED_PWA_PROMPT.userChoice.then(() => { DEFERRED_PWA_PROMPT = null; });
+  } else {
+    const tip = document.getElementById("pwaIosTip");
+    if (tip) tip.classList.toggle("hidden");
+    showToast("📱 请按下方提示将本页面【添加到主屏幕】，即可像 APP 一样一键打开！");
+  }
+}
+
+const CHAPTER_CATALOG = [
+  { id: "ch1", title: "Ch 1 · 求职与面试", tasks: ["简历倒金字塔排序","STAR 量化句生成器","简历佳句 A/B 鉴定","简历规范陪审团","求职信五段式排序","求职信高分句式配对","动手改造弱稿","剧场一：校招三对一","剧场二：海外派遣终面","危机模拟 & 工程自信","第 1 章词汇快测","🏆 本章能力雷达"] },
+  { id: "ch2", title: "Ch 2 · 入职与出征", tasks: ["双轨入职 6 步路线","精读海外派遣确认函","正式派遣句式配对","改写口语化英文邮件","剧场一：入职第一天","剧场二：沙特行前简报","沙特生存 & 心理曲线","第 2 章词汇快测","🏆 本章能力雷达"] },
+  { id: "ch3", title: "Ch 3 · 项目初访", tasks: ["项目启动五步法","五段式 LOI 拆解","印尼高铁 LOI 工坊","剧场：利雅得高层拜访","沙特商务礼仪快测","印尼高铁国家指南","第 3 章词汇快测","🏆 本章能力雷达"] },
+  { id: "ch4", title: "Ch 4 · 国际招投标", tasks: ["45 天投标六步流程","技术标精华精读","剧场：利雅得评标答辩","投标策略快测","第 4 章词汇快测","🏆 本章能力雷达"] },
+  { id: "ch5", title: "Ch 5 · 合同谈判", tasks: ["合同谈判四大主线","尽调报告杠杆精读","剧场：利雅得条款谈判","FIDIC 银皮书策略测验","第 5 章词汇快测","🏆 本章能力雷达"] },
+  { id: "ch6", title: "Ch 6 · 合同执行动员", tasks: ["动员与执行六步法","月度进度报告精读","剧场：第 8 月进度例会","延误纠偏策略测验","第 6 章词汇快测","🏆 本章能力雷达"] },
+  { id: "ch7", title: "Ch 7 · 现场安全控制", tasks: ["50°C 现场管控六步法","HSE 周检报告精读","剧场：46°C 班前晨会","沙漠 HSE 红线测验","第 7 章词汇快测","🏆 本章能力雷达"] }
+];
+
+function toggleSidebar(forceState) {
+  const sb = document.getElementById("courseSidebar");
+  const bd = document.getElementById("sidebarBackdrop");
+  if (!sb) return;
+  const open = typeof forceState === "boolean" ? forceState : sb.classList.contains("collapsed");
+  STATE.sidebarOpen = open;
+  sb.classList.toggle("collapsed", !open);
+  document.body.classList.toggle("sidebar-is-collapsed", !open);
+  const isOverlay = window.innerWidth < 1040 || document.body.classList.contains("app-mobile-mode");
+  if (bd) bd.classList.toggle("hidden", !(open && isOverlay));
+}
+
+function jumpSidebarTask(chId, idx) {
+  STATE[`${chId}Step`] = idx;
+  STATE.expandedCh = chId;
+  STATE.vocabQuiz.active = false;
+  navigateTo(chId);
+  if (window.innerWidth < 1040 || document.body.classList.contains("app-mobile-mode")) {
+    toggleSidebar(false);
+  }
+}
+
+function renderSidebar() {
+  const container = document.getElementById("sidebarContent");
+  if (!container) return;
+  const isTeacher = window.AUTH_STATE && AUTH_STATE.user && AUTH_STATE.user.role === "teacher";
+  container.innerHTML = `
+    <button class="sb-nav-item ${STATE.view === "home" ? "active" : ""}" onclick="navigateTo('home'); if(window.innerWidth<1040) toggleSidebar(false);">
+      <span>🗺️ 全球进程地图 (总览)</span><span>→</span>
+    </button>
+    ${CHAPTER_CATALOG.map(ch => {
+      const isExp = STATE.expandedCh === ch.id || STATE.view === ch.id;
+      const curStep = STATE[`${ch.id}Step`] || 0;
+      const doneCnt = ch.tasks.filter((_, i) => isTaskCompleted(`${ch.id}Step`, i)).length;
+      return `
+        <div class="sb-ch-group">
+          <button class="sb-ch-btn ${STATE.view === ch.id ? "active" : ""}" onclick="STATE.expandedCh='${ch.id}'; if(STATE.view!=='${ch.id}') navigateTo('${ch.id}'); else renderSidebar();">
+            <span>${ch.title}</span>
+            <span style="font-size:11px;color:var(--emerald)">${doneCnt}/${ch.tasks.length} ${isExp ? "▾" : "▸"}</span>
+          </button>
+          ${isExp ? `
+            <div class="sb-task-list">
+              ${ch.tasks.map((tName, ti) => {
+                const done = isTaskCompleted(`${ch.id}Step`, ti);
+                const active = STATE.view === ch.id && curStep === ti;
+                return `
+                  <button class="sb-task-btn ${active ? "active" : (done ? "done" : "")}" onclick="jumpSidebarTask('${ch.id}', ${ti})">
+                    <span>${done ? "✓" : (ti + 1) + "."}</span>
+                    <span>${tName}</span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          ` : ""}
+        </div>
+      `;
+    }).join("")}
+    <button class="sb-nav-item ${STATE.view === "report" ? "active" : ""}" onclick="navigateTo('report'); if(window.innerWidth<1040) toggleSidebar(false);">
+      <span>📊 全局胜任力档案</span><span>→</span>
+    </button>
+    ${isTeacher ? `
+      <button class="sb-nav-item ${STATE.view === "admin" ? "active" : ""}" onclick="navigateTo('admin'); if(window.innerWidth<1040) toggleSidebar(false);">
+        <span>👩‍🏫 教师学情后台</span><span>→</span>
+      </button>
+    ` : ""}
+    <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
+      <a href="${document.body.classList.contains("app-mobile-mode") ? "index.html" : "mobile.html"}" class="sb-nav-item" style="text-decoration:none;color:var(--cyan)">
+        <span>${document.body.classList.contains("app-mobile-mode") ? "💻 切换电脑宽屏网页版" : "📱 切换手机 APP 适配版"}</span><span>↗</span>
+      </a>
+    </div>
+  `;
+}
+
+function buildChapterRadarSVG(axes) {
+  const cx = 155, cy = 150, R = 98;
+  const pts = axes.map((a, i) => {
+    const ang = (Math.PI * 2 * i) / axes.length - Math.PI / 2;
+    const r = (Math.max(15, a.val) / 100) * R;
+    return `${(cx + r * Math.cos(ang)).toFixed(1)},${(cy + r * Math.sin(ang)).toFixed(1)}`;
+  }).join(" ");
+  const grids = [0.33, 0.66, 1.0].map(sc => {
+    const g = axes.map((_, i) => {
+      const ang = (Math.PI * 2 * i) / axes.length - Math.PI / 2;
+      return `${(cx + R * sc * Math.cos(ang)).toFixed(1)},${(cy + R * sc * Math.sin(ang)).toFixed(1)}`;
+    }).join(" ");
+    return `<polygon points="${g}" fill="none" stroke="rgba(148,163,184,0.24)" stroke-width="1" />`;
+  }).join("");
+  const labels = axes.map((a, i) => {
+    const ang = (Math.PI * 2 * i) / axes.length - Math.PI / 2;
+    const lx = cx + (R + 28) * Math.cos(ang);
+    const ly = cy + (R + 20) * Math.sin(ang);
+    return `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="#e2e8f0" font-size="11.5" font-weight="700" text-anchor="middle">${a.label} ${a.val}%</text>`;
+  }).join("");
+  return `<svg viewBox="0 0 310 300" width="310" height="300" aria-label="本章能力雷达图">${grids}<polygon points="${pts}" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="2.5" />${labels}</svg>`;
+}
+
+function renderChapterEndRadar(chNum, chName, axes, tips) {
+  const avg = Math.round(axes.reduce((s, a) => s + a.val, 0) / axes.length);
+  const sorted = [...axes].sort((a, b) => b.val - a.val);
+  const strongest = sorted[0];
+  const weakest = sorted[sorted.length - 1];
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px">
+      <div>
+        <div class="eyebrow">CHAPTER ${chNum} COMPLETION RADAR · 本章结业评估</div>
+        <h2>🏆 第 ${chNum} 章《${chName}》能力雷达与改进方案</h2>
+      </div>
+      <div style="background:rgba(245,176,65,0.16);border:1px solid var(--gold);border-radius:14px;padding:10px 20px;text-align:center">
+        <div style="font-size:28px;font-weight:900;color:var(--gold-bright);line-height:1">${avg}</div>
+        <div style="font-size:11px;color:var(--text-muted)">CHAPTER SCORE</div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="ab-card radar-wrap" style="margin:0">
+        ${buildChapterRadarSVG(axes)}
+      </div>
+      <div>
+        <div class="feedback-box" style="margin-top:0;margin-bottom:12px">
+          <strong>💪 本章强项：${strongest.label} (${strongest.val}%)</strong><br/>
+          你在这项核心工程英语能力上表现最稳，继续保持！
+        </div>
+        <div class="feedback-box warn" style="margin-bottom:12px">
+          <strong>🎯 优先打磨项：${weakest.label} (${weakest.val}%)</strong><br/>
+          建议回看对应关卡并收藏 2–3 句高频表达进【🎒 口袋本】。
+        </div>
+        <div class="ab-card" style="margin:0">
+          <strong style="color:var(--gold-bright);display:block;margin-bottom:8px">📋 本章 3 步针对性改进方案：</strong>
+          <ol style="padding-left:18px;font-size:14px;color:#e2e8f0;line-height:1.75">
+            ${tips.map(t => `<li>${t}</li>`).join("")}
+          </ol>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function navigateTo(view) {
   stopAllAudio();
   STATE.view = view;
+  if (view.startsWith("ch")) STATE.expandedCh = view;
   document.querySelectorAll(".nav-pill").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.view === view);
   });
+  document.querySelectorAll(".mbar-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.mview === view);
+  });
+  const bc = document.getElementById("topBreadcrumb");
+  if (bc) {
+    const found = CHAPTER_CATALOG.find(c => c.id === view);
+    bc.textContent = found ? found.title : (view === "report" ? "全局胜任力档案" : (view === "admin" ? "教师管理后台" : "海外工程师 (Ch 1–7)"));
+  }
   renderApp();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -886,10 +1116,15 @@ function renderApp() {
   else if (STATE.view === "ch1") root.innerHTML = renderChapter1();
   else if (STATE.view === "ch2") root.innerHTML = renderChapter2();
   else if (STATE.view === "ch3") root.innerHTML = renderChapter3();
+  else if (STATE.view === "ch4") root.innerHTML = renderChapter4();
+  else if (STATE.view === "ch5") root.innerHTML = renderChapter5();
+  else if (STATE.view === "ch6") root.innerHTML = renderChapter6();
+  else if (STATE.view === "ch7") root.innerHTML = renderChapter7();
   else if (STATE.view === "report") root.innerHTML = renderReport();
   else if (STATE.view === "admin" && typeof window.renderAdminView === "function") root.innerHTML = window.renderAdminView();
   updateProgressChip();
   updatePhrasebookBadge();
+  renderSidebar();
   saveState();
 }
 
@@ -901,8 +1136,9 @@ function renderDialogueTheater(sceneId) {
   const firstChar = COURSE_DATA.characters[scene.participants[0]];
   const isRolePlay = !!STATE.rolePlayScenes[sceneId];
   const isBlind = !!STATE.rolePlayBlind[sceneId];
-  const studentRole = sceneId.startsWith("ch3_") ? "zhang_wei" : "li_wei";
-  const studentRoleName = studentRole === "zhang_wei" ? "张伟 (中东 BD 总监)" : "李伟 (海外工程师)";
+  const roleMeta = getStudentRoleForScene(sceneId);
+  const studentRole = roleMeta.id;
+  const studentRoleName = roleMeta.label;
 
   const castHtml = scene.participants.map(pid => {
     const c = COURSE_DATA.characters[pid];
@@ -1584,6 +1820,69 @@ function renderHome() {
           </div>
         </div>
       </div>
+      <div class="chapter-card" onclick="navigateTo('ch4')">
+        <div class="chapter-card-img">
+          <img src="assets/images/scene-riyadh-office.jpg" alt="Chapter 4" />
+          <span class="chapter-card-badge">CHAPTER 04 · 国际招投标</span>
+        </div>
+        <div class="chapter-card-body">
+          <div class="en-primary-gold" style="font-size:16px">Bid Participation in EPC Projects</div>
+          <div class="cn-ref" style="color:var(--cyan);font-weight:600;margin-bottom:8px">第 4 章 · 45 天投标冲刺与利雅得评标答辩</div>
+          <p>研读 2.6 GW 技术标书（83.2% PR / 42% 本地化）、演练带沙特口音评委的利雅得答辩会与偏离表风控。</p>
+          <div class="chapter-card-footer">
+            <span style="color:var(--gold-bright)">🎧 利雅得评标答辩剧场</span>
+            <span style="color:var(--cyan);font-weight:700">进入挑战 →</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="chapter-card" onclick="navigateTo('ch5')">
+        <div class="chapter-card-img">
+          <img src="assets/images/scene-riyadh-office.jpg" alt="Chapter 5" />
+          <span class="chapter-card-badge">CHAPTER 05 · 合同谈判</span>
+        </div>
+        <div class="chapter-card-body">
+          <div class="en-primary-gold" style="font-size:16px">Project Negotiation (FIDIC Silver Book)</div>
+          <div class="cn-ref" style="color:var(--cyan);font-weight:600;margin-bottom:8px">第 5 章 · 尽调杠杆与违约金/不可抗力博弈</div>
+          <p>用现场 53°C 尽调报告撬动条款，实战演练 15% vs 10% 违约金上限与极端天气不可抗力一揽子谈判。</p>
+          <div class="chapter-card-footer">
+            <span style="color:var(--gold-bright)">🎧 第三轮商务谈判剧场</span>
+            <span style="color:var(--cyan);font-weight:700">进入挑战 →</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="chapter-card" onclick="navigateTo('ch6')">
+        <div class="chapter-card-img">
+          <img src="assets/images/scene-solar-park.jpg" alt="Chapter 6" />
+          <span class="chapter-card-badge">CHAPTER 06 · 合同执行</span>
+        </div>
+        <div class="chapter-card-body">
+          <div class="en-primary-gold" style="font-size:16px">Contract Execution & Mobilization</div>
+          <div class="cn-ref" style="color:var(--cyan);font-weight:600;margin-bottom:8px">第 6 章 · 项目动员、月报 S 曲线与延误纠偏</div>
+          <p>精读第 8 个月进度报告（43.3% vs 45.0%），实战演练应对吉达港逆变器晚点与英籍监理质量质询。</p>
+          <div class="chapter-card-footer">
+            <span style="color:var(--gold-bright)">🎧 月度进度评审剧场</span>
+            <span style="color:var(--cyan);font-weight:700">进入挑战 →</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="chapter-card" onclick="navigateTo('ch7')">
+        <div class="chapter-card-img">
+          <img src="assets/images/scene-solar-park.jpg" alt="Chapter 7" />
+          <span class="chapter-card-badge">CHAPTER 07 · 现场管控</span>
+        </div>
+        <div class="chapter-card-body">
+          <div class="en-primary-gold" style="font-size:16px">Site Management & Construction Control</div>
+          <div class="cn-ref" style="color:var(--cyan);font-weight:600;margin-bottom:8px">第 7 章 · 50°C 沙漠施工、HSE 周报与班前晨会</div>
+          <p>管理 52 平方公里施工现场，精读 HSE 整改周报，演练 46°C 中沙双语班前安全晨会与无责停工权。</p>
+          <div class="chapter-card-footer">
+            <span style="color:var(--gold-bright)">🎧 46°C 安全晨会剧场</span>
+            <span style="color:var(--cyan);font-weight:700">进入挑战 →</span>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="section-heading">
@@ -1641,6 +1940,26 @@ function isTaskCompleted(chKey, idx) {
     if (idx === 4) return Object.keys(STATE.ch3Etiquette).length >= 2;
     if (idx === 6) return Array.from(STATE.playedLines).some(id => id.startsWith("v3_"));
   }
+  if (ch === "ch4") {
+    if (idx === 2) return Array.from(STATE.playedLines).some(id => id.startsWith("ch4_s1"));
+    if (idx === 3) return Object.keys(STATE.ch4Quiz).length >= 2;
+    if (idx === 4) return Array.from(STATE.playedLines).some(id => id.startsWith("v4_"));
+  }
+  if (ch === "ch5") {
+    if (idx === 2) return Array.from(STATE.playedLines).some(id => id.startsWith("ch5_s1"));
+    if (idx === 3) return Object.keys(STATE.ch5Quiz).length >= 2;
+    if (idx === 4) return Array.from(STATE.playedLines).some(id => id.startsWith("v5_"));
+  }
+  if (ch === "ch6") {
+    if (idx === 2) return Array.from(STATE.playedLines).some(id => id.startsWith("ch6_s1"));
+    if (idx === 3) return Object.keys(STATE.ch6Quiz).length >= 1;
+    if (idx === 4) return Array.from(STATE.playedLines).some(id => id.startsWith("v6_"));
+  }
+  if (ch === "ch7") {
+    if (idx === 2) return Array.from(STATE.playedLines).some(id => id.startsWith("ch7_s1"));
+    if (idx === 3) return Object.keys(STATE.ch7Quiz).length >= 2;
+    if (idx === 4) return Array.from(STATE.playedLines).some(id => id.startsWith("v7_"));
+  }
   return !!STATE.visitedTasks[`${ch}_${idx}`];
 }
 
@@ -1676,22 +1995,19 @@ function renderPagedChapter({ chKey, bannerImg, eyebrow, chapterTitle, tasks, ne
     </section>
 
     <div class="task-progress-bar-wrap">
-      <div class="task-progress-top">
-        <span class="task-step-counter">📌 当前任务：第 ${curIdx + 1} / ${tasks.length} 关 · ${cur.shortTitle}</span>
-        <span style="font-size:13px;color:var(--emerald);font-weight:700">✓ 已完成 ${doneCount} / ${tasks.length} 关</span>
+      <div class="task-jump-row" style="margin-bottom:10px">
+        <span class="task-step-counter">📌 第 ${curIdx + 1} / ${tasks.length} 关 · <span style="color:var(--emerald)">✓ 已完成 ${doneCount}/${tasks.length}</span></span>
+        <div style="display:flex;gap:8px;align-items:center;flex:1;justify-content:flex-end;flex-wrap:wrap">
+          <select class="task-jump-select" aria-label="快速切换本章关卡" onchange="setChapterStep('${chKey}', parseInt(this.value, 10))">
+            ${tasks.map((t, i) => `
+              <option value="${i}" ${i === curIdx ? "selected" : ""}>${isTaskCompleted(chKey, i) ? "✓ " : ""}${i + 1}. ${t.shortTitle}</option>
+            `).join("")}
+          </select>
+          <button class="btn btn-outline btn-sm" onclick="toggleSidebar(true)">☰ 全部章节</button>
+        </div>
       </div>
-      <div class="stage-progress-track" style="margin:0 0 12px">
+      <div class="stage-progress-track" style="margin:0">
         <div class="stage-progress-fill" style="width:${pct}%"></div>
-      </div>
-      <div class="task-pills-scroll">
-        ${tasks.map((t, i) => {
-          const done = isTaskCompleted(chKey, i);
-          return `
-            <button class="task-pill-btn ${i === curIdx ? "active" : (done ? "done" : "")}" onclick="setChapterStep('${chKey}', ${i})">
-              ${done ? "✓ " : ""}${i + 1}. ${t.shortTitle}
-            </button>
-          `;
-        }).join("")}
       </div>
     </div>
 
@@ -2032,6 +2348,27 @@ function renderChapter1() {
       goal: "Practice all 8 Chapter 1 terms",
       why: "Sound accurate and confident with PV terms",
       render: () => renderVocabWithQuiz(1, c1.vocab)
+    },
+    {
+      shortTitle: "🏆 本章能力雷达",
+      guideEn: "Review your Chapter 1 Competency Radar and 3-step personalized improvement plan before advancing to Chapter 2!",
+      guideCn: "查看第 1 章（求职与面试）专属能力雷达图与针对性改进建议。",
+      goal: "Identify your strongest & weakest job-search skills",
+      why: "Targeted review before moving to Onboarding",
+      render: () => {
+        const axes = [
+          { label: "简历结构", val: STATE.ch1OrderDone ? 100 : Math.min(85, STATE.ch1Order.length * 12) },
+          { label: "量化表达", val: Math.min(100, STATE.ch1SavedBullets.length * 35 + Object.values(STATE.ch1ABDone).filter(Boolean).length * 15) },
+          { label: "求职信", val: Math.min(100, STATE.ch1CLOrder.length * 10 + Object.keys(STATE.ch1CLMatches).length * 10 + (STATE.ch1RewriteDone ? 30 : 0)) },
+          { label: "面试口语", val: Math.min(100, Array.from(STATE.playedLines).filter(x => x.startsWith("ch1_")).length * 18) },
+          { label: "危机底线", val: Math.round(Object.values(STATE.ch1Dilemmas).reduce((a, b) => a + b, 0) / 2) }
+        ];
+        return renderChapterEndRadar(1, "海外工程求职与面试准备", axes, [
+          "把大二课程设计或竞赛用“过去时强动词 + 量化数字”改写为 2 条英文简历 Bullet 并一键复制保存。",
+          "在 Ch 1 剧场一中开启【🎤 我来演 李伟】，用跟读模式把自我介绍和 500 kW 项目问答刷到 85+ 分。",
+          "复盘王总监的两道危机题：牢记“私下沟通保面子 + 书面升级”和“安全底线不可谈判”。"
+        ]);
+      }
     }
   ];
 
@@ -2350,6 +2687,27 @@ function renderChapter2() {
       goal: "Shadow all 8 Chapter 2 terms",
       why: "Understand overseas HR & visa terminology",
       render: () => renderVocabWithQuiz(2, c2.vocab)
+    },
+    {
+      shortTitle: "🏆 本章能力雷达",
+      guideEn: "Review your Chapter 2 Onboarding & Saudi Readiness Radar and 3-step improvement plan!",
+      guideCn: "查看第 2 章（入职与沙特出征）专属能力雷达图与改进方案。",
+      goal: "Check your readiness for overseas deployment",
+      why: "Consolidate formal email & Saudi survival skills",
+      render: () => {
+        const axes = [
+          { label: "入职流程", val: STATE.visitedTasks.ch2_0 ? 90 : 40 },
+          { label: "派遣函条款", val: Math.min(100, Object.keys(STATE.ch2ClauseMatches).length * 25) },
+          { label: "正式邮件", val: STATE.ch2EmailDone ? 100 : 25 },
+          { label: "对话精听", val: Math.min(100, Array.from(STATE.playedLines).filter(x => x.startsWith("ch2_")).length * 20) },
+          { label: "沙特生存", val: Math.min(100, Object.values(STATE.ch2Quiz).filter(Boolean).length * 25) }
+        ];
+        return renderChapterEndRadar(2, "入职 SinoPower 与沙特出征", axes, [
+          "熟记《海外派遣确认函》高频法律句型（is subject to / reserves the right to / shall be payable）。",
+          "把正式英文问询邮件范文收藏进【🎒 口袋本】，以后给外方导师或 HR 发邮件直接套用。",
+          "牢记沙特 4 条红线：周日至周四工作制、抵沙 90 天内办 Iqama、严禁酒类猪肉、高语境礼貌沟通。"
+        ]);
+      }
     }
   ];
 
@@ -2557,6 +2915,27 @@ function renderChapter3() {
       goal: "Practice all 8 Chapter 3 terms",
       why: "Decode EPC tenders & PPA negotiations",
       render: () => renderVocabWithQuiz(3, c3.vocab)
+    },
+    {
+      shortTitle: "🏆 本章能力雷达",
+      guideEn: "Review your Chapter 3 Initial Contact & Cross-Border Diplomacy Radar before entering Chapter 4 (Bidding)!",
+      guideCn: "查看第 3 章（项目初访与商务破冰）专属能力雷达图与改进建议。",
+      goal: "Consolidate LOI writing & Riyadh/Indonesia etiquette",
+      why: "Prepare for formal EPC bidding in Chapter 4",
+      render: () => {
+        const axes = [
+          { label: "五步流程", val: STATE.visitedTasks.ch3_0 ? 90 : 40 },
+          { label: "LOI 组装", val: Object.values(STATE.ch3LOIChoices).filter(v => v === 0).length * 25 },
+          { label: "高层拜访", val: Math.min(100, Array.from(STATE.playedLines).filter(x => x.startsWith("ch3_")).length * 20) },
+          { label: "商务礼仪", val: Math.min(100, Object.values(STATE.ch3Etiquette).filter(Boolean).length * 34) },
+          { label: "核心词汇", val: Math.min(100, Array.from(STATE.playedLines).filter(x => x.startsWith("v3_")).length * 25) }
+        ];
+        return renderChapterEndRadar(3, "国际项目初访与商务破冰", axes, [
+          "确保印尼高铁 LOI 组装工坊达到 100% 满分，区分保密条款（有约束力）与主体意向（非约束力）。",
+          "在利雅得拜访剧场重点听辨沙特业主的国际口音，并跟读张伟的“垂直整合 + 沙漠经验 + 本地化”陈述。",
+          "对比沙特（高语境、右手咖啡、Wasta）与印尼（Rukun 和谐、Bapak/Ibu、Jam karet）的文化差异。"
+        ]);
+      }
     }
   ];
 
@@ -2566,8 +2945,281 @@ function renderChapter3() {
     eyebrow: "CHAPTER 03 · RIYADH GHEDC & JAKARTA PT TARI",
     chapterTitle: "第 3 章：国际项目初访与商务破冰",
     tasks,
+    nextView: "ch4",
+    nextLabel: "🎉 通关第 3 章，进入第 4 章（国际招投标实战）"
+  });
+}
+
+// ============================================================
+// SHARED RENDERER FOR CHAPTERS 4, 5, 6 & 7
+// ============================================================
+function answerExtraQuiz(chNum, qi, oi, ans, qText, explain) {
+  const ok = oi === ans;
+  STATE[`ch${chNum}Quiz`][qi] = ok;
+  if (!ok && window.recordMistake) {
+    recordMistake(`ch${chNum}_q_${qi}`, `Ch${chNum} 实战测验第 ${qi + 1} 题`, `CH${chNum}`, explain);
+  } else if (ok && window.recordTrajectory) {
+    recordTrajectory(`答对 Ch${chNum} 测验第 ${qi + 1} 题`, `CH${chNum}`);
+  }
+  renderApp();
+}
+
+function buildStandardChapterView(cfg) {
+  const data = COURSE_DATA[`chapter${cfg.num}`];
+  const docKey = `ch${cfg.num}Doc`;
+  const activeDoc = cfg.docs.find(d => d.id === STATE[docKey]) || cfg.docs[0];
+  const quizState = STATE[`ch${cfg.num}Quiz`] || {};
+
+  const tasks = [
+    {
+      shortTitle: cfg.procShort,
+      guideEn: cfg.procGuide,
+      guideCn: "",
+      goal: `Master all ${data.procedures.length} work procedures`,
+      why: cfg.procWhy,
+      render: () => `
+        <h2 style="margin-bottom:14px">${cfg.procTitle}</h2>
+        <div class="timeline-grid">
+          ${data.procedures.map(p => `
+            <div class="timeline-card">
+              <span class="track-badge track-overseas">Step ${p.step} · ${p.time}</span>
+              <span class="en-primary-gold">${p.title}</span>
+              <span class="cn-ref" style="color:#cbd5e1;font-weight:600">${p.cn}</span>
+              <span class="cn-ref">${p.desc}</span>
+              <div style="font-size:13px;color:var(--cyan);margin-top:8px">📄 Key Doc: ${p.doc}</div>
+            </div>
+          `).join("")}
+        </div>
+      `
+    },
+    {
+      shortTitle: cfg.docShort,
+      guideEn: cfg.docGuide,
+      guideCn: "",
+      goal: `Inspect all ${cfg.docs.length} core document sections`,
+      why: cfg.docWhy,
+      render: () => `
+        <h2 style="margin-bottom:14px">${cfg.docTitle}</h2>
+        <div class="grid-2">
+          <div class="letter-tabs">
+            ${cfg.docs.map(s => `
+              <button class="letter-sec-btn ${STATE[docKey] === s.id ? "active" : ""}" onclick="STATE.${docKey}='${s.id}';renderApp()">
+                <div style="font-size:12px;color:var(--gold-bright);font-weight:800">${s.tag}</div>
+                <strong style="font-size:15.5px">${s.title}</strong>
+              </button>
+            `).join("")}
+          </div>
+          <div class="ab-card" style="margin:0">
+            <div class="eyebrow">ANNOTATED ENGINEERING DOCUMENT</div>
+            <h3 style="margin-bottom:10px;font-size:18px">${activeDoc.title}</h3>
+            <div class="preview-strip" style="font-size:15.5px;line-height:1.7">${activeDoc.content}</div>
+            <div class="feedback-box" style="font-size:14.5px"><strong>✍️ 工程写作要点：</strong> ${activeDoc.insight}</div>
+          </div>
+        </div>
+      `
+    },
+    {
+      shortTitle: cfg.sceneShort,
+      guideEn: cfg.sceneGuide,
+      guideCn: "注意听辨沙特/外方角色的清晰国际英语口音！先精听学词，再点【🎤 我来演主角】跟读或脱稿实战。",
+      goal: "Listen to multi-accent dialogue & complete Role-Play speaking",
+      why: cfg.sceneWhy,
+      render: () => renderDialogueTheater(cfg.sceneId)
+    },
+    {
+      shortTitle: cfg.quizShort,
+      guideEn: "Test your international EPC decision-making below. Click the best option for each scenario to view instant coaching feedback.",
+      guideCn: "",
+      goal: `Pass all ${data.quiz.length} practical scenarios`,
+      why: cfg.quizWhy,
+      render: () => `
+        <h2 style="margin-bottom:14px">${cfg.quizTitle}</h2>
+        <div class="grid-2">
+          ${data.quiz.map((q, qi) => {
+            const done = quizState[qi];
+            return `
+              <div class="ab-card" style="margin:0">
+                <strong style="display:block;margin-bottom:10px;font-size:15.5px">${qi + 1}. ${q.q}</strong>
+                ${q.options.map((opt, oi) => `
+                  <button class="ab-choice ${done !== undefined && oi === q.answer ? "correct" : ""}" style="width:100%;margin-bottom:8px" onclick="answerExtraQuiz(${cfg.num}, ${qi}, ${oi}, ${q.answer}, '${q.q.replace(/'/g, "\\'")}', '${q.explain.replace(/'/g, "\\'")}')">${opt}</button>
+                `).join("")}
+                ${done !== undefined ? `<div class="feedback-box ${done ? "" : "warn"}">${done ? "✅ 判断精准！" : "❌ 注意避坑："} ${q.explain}</div>` : ""}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `
+    },
+    {
+      shortTitle: `第 ${cfg.num} 章词汇快测`,
+      guideEn: `Click '🔊 听发音' to shadow all ${data.vocab.length} core terms, or start the 30-Second Audio Flash-Quiz!`,
+      guideCn: "",
+      goal: `Master all ${data.vocab.length} Chapter ${cfg.num} terms`,
+      why: "Build authentic EPC vocabulary",
+      render: () => renderVocabWithQuiz(cfg.num, data.vocab)
+    },
+    {
+      shortTitle: "🏆 本章能力雷达",
+      guideEn: `Review your Chapter ${cfg.num} Competency Radar and personalized 3-step improvement plan!`,
+      guideCn: `查看第 ${cfg.num} 章《${cfg.chShort}》专属能力雷达图与针对性改进方案。`,
+      goal: "Review strengths & action plan",
+      why: "Continuous growth across all 7 EPC phases",
+      render: () => {
+        const playedScene = Array.from(STATE.playedLines).filter(x => x.startsWith(cfg.sceneId)).length;
+        const playedVocab = Array.from(STATE.playedLines).filter(x => x.startsWith(`v${cfg.num}_`)).length;
+        const quizOk = Object.values(quizState).filter(Boolean).length;
+        const axes = [
+          { label: "流程掌握", val: STATE.visitedTasks[`ch${cfg.num}_0`] ? 90 : 45 },
+          { label: "标书/报告", val: STATE.visitedTasks[`ch${cfg.num}_1`] ? 90 : 45 },
+          { label: "剧场听读", val: Math.min(100, playedScene * 22) },
+          { label: "实战决策", val: Math.min(100, Math.round((quizOk / data.quiz.length) * 100)) },
+          { label: "专业词汇", val: Math.min(100, playedVocab * 25) }
+        ];
+        return renderChapterEndRadar(cfg.num, cfg.chShort, axes, cfg.radarTips);
+      }
+    }
+  ];
+
+  return renderPagedChapter({
+    chKey: `ch${cfg.num}Step`,
+    bannerImg: cfg.banner,
+    eyebrow: cfg.eyebrow,
+    chapterTitle: cfg.chapterTitle,
+    tasks,
+    nextView: cfg.nextView,
+    nextLabel: cfg.nextLabel
+  });
+}
+
+function renderChapter4() {
+  return buildStandardChapterView({
+    num: 4,
+    chShort: "国际 EPC 招投标实战",
+    banner: "assets/images/scene-riyadh-office.jpg",
+    eyebrow: "CHAPTER 04 · 45-DAY BIDDING SPRINT & RIYADH DEFENSE",
+    chapterTitle: "第 4 章：国际 EPC 招投标与评标答辩",
+    procShort: "45 天投标六步流程",
+    procTitle: "📋 45 天国际 EPC 投标冲刺六步法",
+    procGuide: "Walk through Steps 01–06 to see how an EPC bid team turns a massive RFP into a sealed, compliant technical & commercial bid within 45 days.",
+    procWhy: "Understand RFP clarification, BoQ pricing, and deviation schedules",
+    docShort: "技术标精华精读",
+    docTitle: "📑 技术标执行摘要核心亮点（GHEDC-NREP-2024-SOL-026）",
+    docGuide: "Click each of the 4 technical proposal sections on the left to see how SinoPower proves compliance (Exceeds vs. RFP Minimum) with quantified metrics.",
+    docWhy: "Learn how winning technical proposals present data tables & LD guarantees",
+    docs: COURSE_DATA.chapter4.proposalHighlights,
+    sceneShort: "剧场：利雅得评标答辩",
+    sceneId: "ch4_s1",
+    sceneGuide: "Listen to SinoPower defend its 83.2% PR, 45 m/s tracker, LVRT grid compliance, and 24-month COD in front of the Saudi GHEDC committee!",
+    sceneWhy: "Practice defending engineering assumptions with operating data",
+    quizShort: "投标策略快测",
+    quizTitle: "⚡ 国际招投标避坑与答辩策略快测",
+    quizWhy: "Avoid fatal bid rejection & strengthen oral defense",
+    radarTips: [
+      "记住投标答辩黄金三步：致谢评委 → 抛出同类电站实测数据 → 给出保守冗余与违约金背书。",
+      "牢记《技术偏离表》绝不能隐瞒差异；刷一遍第 4 章 30 秒词汇快测拿下 RFP / BoQ / LD。",
+      "回听沙特评委的国际英语口音，适应真实中东评标现场的语音节奏。"
+    ],
+    nextView: "ch5",
+    nextLabel: "🎉 通关第 4 章，进入第 5 章（合同谈判）"
+  });
+}
+
+function renderChapter5() {
+  return buildStandardChapterView({
+    num: 5,
+    chShort: "国际工程合同谈判",
+    banner: "assets/images/scene-riyadh-office.jpg",
+    eyebrow: "CHAPTER 05 · FIDIC SILVER BOOK NEGOTIATION",
+    chapterTitle: "第 5 章：国际工程项目合同谈判",
+    procShort: "合同谈判四大主线",
+    procTitle: "⚖️ 收到中标函 (LoA) 后的 3 个月谈判四大主线",
+    procGuide: "Review the 4 parallel negotiation streams after Letter of Award (LoA) — from due diligence drilling to commercial packaging and contract signing.",
+    procWhy: "Understand why LoA is only the opening move of a 25-year EPC deal",
+    docShort: "尽调报告杠杆精读",
+    docTitle: "🔬 现场尽职调查报告（DD-GH-2026-001）谈判筹码拆解",
+    docGuide: "Click the 3 field findings on the left to see how objective geotechnical & meteorological variances create real leverage under FIDIC Silver Book.",
+    docWhy: "Shift negotiation power from bare assertion to hard field evidence",
+    docs: COURSE_DATA.chapter5.ddFindings,
+    sceneShort: "剧场：利雅得条款谈判",
+    sceneId: "ch5_s1",
+    sceneGuide: "Listen to Round 3 commercial talks on the 15% vs. 10% LD cap and >52°C extreme-heat force majeure package deal!",
+    sceneWhy: "Master diplomatic softeners ('With respect...') and conditional package proposals",
+    quizShort: "FIDIC 银皮书策略测验",
+    quizTitle: "⚖️ FIDIC 银皮书与合同谈判策略快测",
+    quizWhy: "Protect project margins and risk boundaries",
+    radarTips: [
+      "把外交软化词 'With respect...' 和条件打包句型 'If GHEDC agrees to..., then SinoPower would...' 收入口袋本。",
+      "理清 FIDIC 银皮书交钥匙风险集中于承包商的特点，用尽调数据争取 EOT 与不可抗力。",
+      "刷一遍第 5 章词汇快测，熟练掌握 LD Cap、Force Majeure、EOT、Performance Bond。"
+    ],
+    nextView: "ch6",
+    nextLabel: "🎉 通关第 5 章，进入第 6 章（合同执行与动员）"
+  });
+}
+
+function renderChapter6() {
+  return buildStandardChapterView({
+    num: 6,
+    chShort: "合同执行与项目动员",
+    banner: "assets/images/scene-solar-park.jpg",
+    eyebrow: "CHAPTER 06 · CONTRACT EXECUTION & MOBILIZATION",
+    chapterTitle: "第 6 章：合同执行、动员与月度进度管控",
+    procShort: "动员与执行六步法",
+    procTitle: "🚧 24 个月合同执行周期六大核心流程",
+    procGuide: "Review how EPC execution spans 60%–70% of total contract duration across mobilization, DBD approval, FAT/SAT procurement, S-curve tracking, and IPC payments.",
+    procWhy: "Connect engineering work packages with schedule & cashflow",
+    docShort: "月度进度报告精读",
+    docTitle: "📊 第 8 个月进度报告 (MPR-08) 关键数据拆解",
+    docGuide: "Click the 3 sections on the left to inspect Month 8 S-curve variance (-1.7pp), Jeddah port inverter delay mitigation, and 245 LTI-free days.",
+    docWhy: "Learn to write executive-ready Monthly Progress Reports tied to IPC payments",
+    docs: COURSE_DATA.chapter6.mprHighlights,
+    sceneShort: "剧场：第 8 月进度例会",
+    sceneId: "ch6_s1",
+    sceneGuide: "Listen to SinoPower align with GHEDC (Saudi) and Northstar Supervision (John Smith) on recovering a 2-week Jeddah port inverter delay!",
+    sceneWhy: "Practice pairing every delay with a quantified mitigation plan",
+    quizShort: "延误纠偏策略测验",
+    quizTitle: "📈 进度偏差与月报沟通策略快测",
+    quizWhy: "Build credibility with employers and supervision engineers",
+    radarTips: [
+      "永远牢记月报铁律：任何进度必须对比基准计划 (Baseline)，任何延误必须附带量化赶工方案。",
+      "在剧场中对比听辨沙特业主与英籍监理总监的语音风格，练习闭会前锁定 Action Items 的表达。",
+      "刷一遍第 6 章词汇快测，吃透 MPR、S-Curve、Schedule Variance、Change Order、IPC。"
+    ],
+    nextView: "ch7",
+    nextLabel: "🎉 通关第 6 章，进入第 7 章（50°C 现场管理）"
+  });
+}
+
+function renderChapter7() {
+  return buildStandardChapterView({
+    num: 7,
+    chShort: "沙漠现场管理与施工控制",
+    banner: "assets/images/scene-solar-park.jpg",
+    eyebrow: "CHAPTER 07 · 50°C SITE MANAGEMENT & HSE CONTROL",
+    chapterTitle: "第 7 章：50°C 沙漠现场管理与安全控制",
+    procShort: "50°C 现场管控六步法",
+    procTitle: "⛑️ 52 平方公里沙漠工地六大日控体系",
+    procGuide: "Walk through how construction managers, HSE officers, and QC engineers run a safe, zero-LTI site across 2,400+ multinational workers in 50°C desert heat.",
+    procWhy: "Master daily PTW permits, 3-tier QC, and desert environmental control",
+    docShort: "HSE 周检报告精读",
+    docTitle: "🛡️ HSE 周度安全检查报告 (HSE-WIR-2024-031) 拆解",
+    docGuide: "Click the 3 findings on the left to inspect high-severity electrical NCR rectification, confined-space gas testing, and WBGT >32°C work suspension.",
+    docWhy: "Write conclusion-first HSE reports and close out NCRs rapidly",
+    docs: COURSE_DATA.chapter7.hseHighlights,
+    sceneShort: "剧场：46°C 班前晨会",
+    sceneId: "ch7_s1",
+    sceneGuide: "Listen to the 15-minute bilingual Toolbox Talk at 46°C — PPE check, 100% harness tie-off, WBGT 45/15 cycles, and Stop-Work Authority!",
+    sceneWhy: "Communicate life-saving safety rules clearly across languages",
+    quizShort: "沙漠 HSE 红线测验",
+    quizTitle: "⛑️ 沙漠施工安全与无责停工权快测",
+    quizWhy: "Internalize zero-incident site safety instincts",
+    radarTips: [
+      "把 15 分钟班前安全晨会流程（查 PPE → 讲风险 → 定防护 → 明应急 → 签字）熟记于心。",
+      "在剧场中跟读孙强与沙特工人艾哈迈德的互动，掌握 Stop-Work Authority 与 WBGT 防暑口语。",
+      "刷完第 7 章词汇快测后，前往【📊 全局胜任力档案】生成你的 1–7 章金色打卡凭证卡！"
+    ],
     nextView: "report",
-    nextLabel: "🏆 完成全部 3 章，查看我的能力雷达档案"
+    nextLabel: "🏆 通关全部 7 章！查看全局胜任力档案"
   });
 }
 
@@ -2702,10 +3354,18 @@ document.addEventListener("DOMContentLoaded", () => {
   setAccent(STATE.accent);
   const sel = document.getElementById("topMajorSelect");
   if (sel) sel.value = STATE.majorTrack;
+  if (document.body.classList.contains("app-mobile-mode") && sessionStorage.getItem("sinopower_splash_seen")) {
+    const sp = document.getElementById("appSplashCover");
+    if (sp) sp.classList.add("hidden");
+  }
+  toggleSidebar(STATE.sidebarOpen);
   renderApp();
   if (typeof renderAuthGate === "function") renderAuthGate();
   if (typeof updateTopUserBar === "function") updateTopUserBar();
   if (window.AUTH_STATE && AUTH_STATE.user && AUTH_STATE.user.role === "student") {
     startPracticeTimer();
+  }
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
   }
 });

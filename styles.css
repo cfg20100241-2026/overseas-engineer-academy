@@ -2089,6 +2089,344 @@ html, body {
   background: rgba(255, 255, 255, 0.03);
 }
 
+/* =====================================================
+   SLIM TOPBAR + COLLAPSIBLE LEFT SIDEBAR + MOBILE PWA
+   ===================================================== */
+.topbar-slim {
+  height: 54px;
+  display: flex;
+  align-items: center;
+}
+
+.topbar-slim-inner {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.topbar-left-group, .topbar-right-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.slim-title {
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 280px;
+}
+
+.sidebar-toggle-btn {
+  background: rgba(245, 176, 65, 0.16);
+  border: 1px solid var(--border-gold);
+  color: var(--gold-bright);
+  padding: 6px 11px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sidebar-toggle-btn:hover { background: rgba(245, 176, 65, 0.28); }
+
+.mobile-ver-link {
+  text-decoration: none;
+  white-space: nowrap;
+  font-size: 12px !important;
+  padding: 5px 10px !important;
+}
+
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 170;
+  background: rgba(4, 10, 22, 0.62);
+  backdrop-filter: blur(3px);
+}
+
+.course-sidebar {
+  position: fixed;
+  top: 54px;
+  left: 0;
+  bottom: 0;
+  width: 286px;
+  z-index: 180;
+  background: rgba(10, 20, 40, 0.98);
+  border-right: 1px solid var(--border-gold);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.24s ease;
+  box-shadow: 8px 0 30px rgba(0, 0, 0, 0.42);
+}
+
+.course-sidebar.collapsed {
+  transform: translateX(-105%);
+}
+
+.sidebar-head {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sidebar-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sb-nav-item {
+  width: 100%;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  color: var(--text-main);
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sb-nav-item.active {
+  background: rgba(245, 176, 65, 0.16);
+  border-color: var(--gold);
+  color: var(--gold-bright);
+}
+
+.sb-ch-group {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.sb-ch-btn {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  color: var(--text-main);
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.sb-ch-btn.active { color: var(--gold-bright); background: rgba(245, 176, 65, 0.1); }
+
+.sb-task-list {
+  padding: 4px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sb-task-btn {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sb-task-btn:hover { background: rgba(255, 255, 255, 0.05); color: var(--text-main); }
+.sb-task-btn.done { color: #a7f3d0; }
+.sb-task-btn.active {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #e0f2fe;
+  font-weight: 700;
+}
+
+.workspace-frame {
+  transition: padding-left 0.24s ease;
+}
+
+@media (min-width: 1040px) {
+  body:not(.sidebar-is-collapsed):not(.app-mobile-mode) .workspace-frame {
+    padding-left: 286px;
+  }
+}
+
+/* Task Quick Dropdown inside Chapter Header (Replaces Horizontal Swipe!) */
+.task-jump-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.task-jump-select {
+  flex: 1;
+  min-width: 220px;
+  background: #0a1528;
+  color: #f8fafc;
+  border: 1px solid var(--border-gold);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Mobile App Splash Cover & Native Bottom Tab Bar */
+.app-splash-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: #070e1c;
+}
+
+.app-splash-cover.hidden { display: none; }
+
+.splash-bg-wrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.splash-bg-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.36) blur(2px);
+}
+
+.splash-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(7, 14, 28, 0.45) 0%, rgba(7, 14, 28, 0.94) 72%, #070e1c 100%);
+}
+
+.splash-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 390px;
+  text-align: center;
+}
+
+.splash-app-icon {
+  width: 96px;
+  height: 96px;
+  border-radius: 24px;
+  border: 2px solid var(--gold);
+  box-shadow: 0 14px 36px rgba(245, 176, 65, 0.35);
+}
+
+.splash-title { font-size: 28px; font-weight: 900; margin: 6px 0 8px; }
+.splash-sub { font-size: 13.5px; color: #cbd5e1; margin-bottom: 24px; line-height: 1.6; }
+
+.splash-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.splash-install-tip {
+  text-align: left;
+  background: rgba(15, 29, 53, 0.92);
+  border: 1px solid var(--cyan);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 12.5px;
+  color: #e2e8f0;
+  margin-bottom: 14px;
+  line-height: 1.65;
+}
+
+.splash-web-link {
+  display: inline-block;
+  color: var(--cyan);
+  font-size: 13px;
+  text-decoration: none;
+  margin-top: 4px;
+}
+
+.mobile-bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 160;
+  background: rgba(8, 16, 32, 0.96);
+  backdrop-filter: blur(14px);
+  border-top: 1px solid var(--border-gold);
+  display: flex;
+  justify-content: space-around;
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+}
+
+.mbar-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 4px 10px;
+}
+
+.mbar-btn span { font-size: 18px; line-height: 1.1; }
+.mbar-btn b { font-weight: 700; }
+.mbar-btn i { font-style: normal; color: var(--gold-bright); }
+.mbar-btn.active { color: var(--gold-bright); }
+
+.app-mobile-mode .app-shell {
+  max-width: 680px;
+  padding-bottom: 130px;
+}
+
+.app-mobile-mode .task-pager {
+  bottom: 58px;
+}
+
+@media (max-width: 780px) {
+  .slim-title { max-width: 130px; font-size: 13px; }
+  .mobile-ver-link, .score-chip { display: none; }
+}
+
 @media (max-width: 720px) {
   html, body { font-size: 15.5px; }
   .topbar-inner { padding: 8px 12px; gap: 6px; }

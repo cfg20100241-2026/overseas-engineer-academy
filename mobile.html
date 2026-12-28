@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>海外工程师 · 手机 APP 适配版 (Ch 1–7)</title>
+  <meta name="theme-color" content="#0b162c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="海外工程师" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/images/app-icon.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="app-mobile-mode">
+  <!-- App-Like Splash Cover Screen -->
+  <div class="app-splash-cover" id="appSplashCover">
+    <div class="splash-bg-wrap">
+      <img src="assets/images/scene-solar-park.jpg" alt="Gulf Horizon Solar Park" />
+      <div class="splash-scrim"></div>
+    </div>
+    <div class="splash-inner">
+      <img class="splash-app-icon" src="assets/images/app-icon.jpg" alt="App Icon" />
+      <div class="eyebrow" style="margin-top:14px">SINOPOWER · 2027 ENGINEERING ENGLISH</div>
+      <h1 class="splash-title">海外工程师实战沙盘</h1>
+      <p class="splash-sub">Global Engineer Academy · Chapters 1–7<br/>真实航线地图 · 英美及国际口音 · 5 大专业定制</p>
+
+      <div class="splash-actions">
+        <button class="btn btn-gold" style="width:100%;min-height:52px;font-size:16px;border-radius:14px" onclick="dismissAppSplash()">
+          🚀 进入学习沙盘 →
+        </button>
+        <button class="btn btn-outline" id="btnPwaInstall" style="width:100%;min-height:46px;border-radius:14px" onclick="triggerPwaInstall()">
+          📲 添加到手机桌面（像 APP 一样打开）
+        </button>
+      </div>
+
+      <div class="splash-install-tip hidden" id="pwaIosTip">
+        <strong>📱 苹果 / 安卓添加到桌面步骤：</strong><br/>
+        • <b>iPhone (Safari)</b>：点底部 <b>分享按钮 ⬆️</b> → 滑到底部点 <b>“添加到主屏幕”</b>。<br/>
+        • <b>安卓手机 (Chrome/Edge)</b>：点右上角 <b>⋮ 菜单</b> → <b>“添加到主屏幕 / 安装应用”</b>。
+      </div>
+
+      <a href="index.html" class="splash-web-link">切换到电脑宽屏网页版 →</a>
+    </div>
+  </div>
+
+  <!-- Slim Single-Line Top Bar -->
+  <header class="topbar topbar-slim" id="topbar">
+    <div class="topbar-slim-inner">
+      <div class="topbar-left-group">
+        <button class="sidebar-toggle-btn" onclick="toggleSidebar()" title="展开/收起课程目录" aria-label="打开课程目录">☰</button>
+        <div class="brand" onclick="navigateTo('home')" role="button" tabindex="0">
+          <span class="brand-badge">APP</span>
+          <strong class="slim-title" id="topBreadcrumb">海外工程师 (Ch 1–7)</strong>
+        </div>
+      </div>
+
+      <div class="topbar-right-group">
+        <select id="topMajorSelect" class="major-select" onchange="setMajorTrack(this.value)" title="切换所属工程专业大类">
+          <option value="energy">⚡ 电气</option>
+          <option value="mech">⚙️ 机械</option>
+          <option value="civil">🏗️ 土木</option>
+          <option value="chem">🧪 环化</option>
+          <option value="media">📦 印包</option>
+        </select>
+        <div class="accent-switcher" title="切换英音/美音">
+          <button class="accent-btn active" id="btnAccentUK" onclick="setAccent('uk')">UK</button>
+          <button class="accent-btn" id="btnAccentUS" onclick="setAccent('us')">US</button>
+        </div>
+        <div class="top-user-pill hidden" id="topUserPill"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Collapsible Left Course Directory Drawer -->
+  <div class="sidebar-backdrop hidden" id="sidebarBackdrop" onclick="toggleSidebar(false)"></div>
+  <aside class="course-sidebar collapsed" id="courseSidebar" aria-label="课程章节目录">
+    <div class="sidebar-head">
+      <div>
+        <strong>📚 课程目录 (Ch 1–7)</strong>
+        <div style="font-size:11.5px;color:var(--text-muted)">点击章节展开关卡 · 随时收起</div>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="toggleSidebar(false)">✕</button>
+    </div>
+    <div class="sidebar-scroll" id="sidebarContent"></div>
+  </aside>
+
+  <!-- Auth Gate Overlay -->
+  <div class="auth-gate hidden" id="authGate"></div>
+
+  <!-- Main Workspace -->
+  <div class="workspace-frame">
+    <main class="app-shell" id="appRoot"></main>
+  </div>
+
+  <!-- Mobile App-Style Bottom Tab Bar -->
+  <nav class="mobile-bottom-bar" aria-label="底部应用导航">
+    <button class="mbar-btn active" data-mview="home" onclick="navigateTo('home')"><span>🗺️</span><b>地图</b></button>
+    <button class="mbar-btn" data-mview="chapters" onclick="toggleSidebar(true)"><span>📚</span><b>章节</b></button>
+    <button class="mbar-btn" data-mview="pb" onclick="togglePhrasebook()"><span>🎒</span><b>口袋本 <i id="pbCountBadge">0</i></b></button>
+    <button class="mbar-btn" data-mview="report" onclick="navigateTo('report')"><span>📊</span><b>档案</b></button>
+    <button class="mbar-btn hidden" id="navAdminBtn" data-mview="admin" onclick="navigateTo('admin')"><span>👩‍🏫</span><b>后台</b></button>
+  </nav>
+
+  <!-- Friendly Toast & Pocket Phrasebook & Audio Toast -->
+  <div class="student-toast hidden" id="studentToast"></div>
+  <div class="pb-backdrop hidden" id="pbBackdrop" onclick="togglePhrasebook()"></div>
+  <aside class="pb-drawer hidden" id="pbDrawer" aria-label="我的口袋表达本">
+    <div class="pb-header">
+      <div>
+        <h3>🎒 我的口袋表达本</h3>
+        <p>随时收藏面试金句、公文模板与工程术语</p>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="togglePhrasebook()">✕</button>
+    </div>
+    <div class="pb-body" id="pbBody"></div>
+    <div class="pb-footer">
+      <button class="btn btn-gold btn-sm" style="flex:1" onclick="copyAllPhrasebook()">📋 一键复制全部收藏</button>
+      <button class="btn btn-outline btn-sm" onclick="clearPhrasebook()">清空</button>
+    </div>
+  </aside>
+
+  <div class="audio-toast hidden" id="audioToast">
+    <div class="eq-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <img id="toastAvatar" src="assets/images/char-li-wei.jpg" alt="" />
+    <div class="toast-info">
+      <div class="toast-speaker" id="toastSpeaker">Li Wei · UK Neural Voice</div>
+      <div class="toast-line" id="toastLine">Playing...</div>
+    </div>
+    <button class="toast-stop" onclick="stopAllAudio()">■ 停止</button>
+  </div>
+
+  <script src="data/course-data.js"></script>
+  <script src="data/chapters-4-7.js"></script>
+  <script src="data/major-tracks.js"></script>
+  <script src="auth-analytics.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

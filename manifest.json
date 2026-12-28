@@ -1,0 +1,18 @@
+{
+  "name": "海外工程师实战沙盘 · SinoPower Global Engineer",
+  "short_name": "海外工程师",
+  "description": "面向理工科大二学生的《海外工程英语》第 1–7 章实景互动学习平台",
+  "start_url": "./mobile.html",
+  "display": "standalone",
+  "background_color": "#070e1c",
+  "theme_color": "#0b162c",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "assets/images/app-icon.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
