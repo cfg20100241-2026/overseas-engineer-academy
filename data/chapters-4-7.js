@@ -123,7 +123,7 @@ window.EXTRA_DIALOGUES = {
     title: "Scene: Bid Defense Presentation in Riyadh",
     cnTitle: "场景：利雅得 2.6 GW 投标技术答辩会",
     location: "GHEDC Evaluation Room, Riyadh · 45 min Pitch + 30 min Q&A",
-    banner: "assets/images/scene-riyadh-office.jpg",
+    banner: "assets/images/scene-ch4-bid-defense.jpg",
     summary: "短名单投标答辩现场！张伟与王峰直面沙特评委团（含适度国际口音）对 83.2% PR、红海积灰、35 m/s 沙尘暴抗风、LVRT 并网穿越及 24 个月 COD 承诺的连环质询。",
     participants: ["sheikh_alfaisal", "dr_alharbi", "eng_almutairi", "zhang_wei", "wang_feng"],
     keyTakeaways: [
@@ -151,7 +151,7 @@ window.EXTRA_DIALOGUES = {
     title: "Scene: Third-Round Commercial Negotiation in Riyadh",
     cnTitle: "场景：利雅得第三轮 EPC 商务合同谈判",
     location: "GHEDC Headquarters, Riyadh · FIDIC Silver Book Negotiation",
-    banner: "assets/images/scene-riyadh-office.jpg",
+    banner: "assets/images/scene-ch5-negotiation.jpg",
     summary: "中标函 (LoA) 后的硬核条款博弈！围绕 15% vs 8% 违约金上限 (LD Cap) 与 52°C 极端高温/8 级沙尘暴不可抗力，中方以尽调数据为杠杆，巧用“一揽子打包方案”破局。",
     participants: ["mr_al_rashid", "al_otaibi", "mr_liu", "ms_zhang_legal"],
     keyTakeaways: [
@@ -207,7 +207,7 @@ window.EXTRA_DIALOGUES = {
     title: "Scene: Daily Toolbox Talk — 46°C Desert Safety Briefing",
     cnTitle: "场景：46°C 沙漠班前安全晨会 (Toolbox Talk)",
     location: "GHSP Zone 4 Module Area · 15-Min Bilingual Pre-Shift Briefing",
-    banner: "assets/images/scene-solar-park.jpg",
+    banner: "assets/images/scene-ch7-site-safety.jpg",
     summary: "8 月中旬 46°C 酷热清晨，40 名中沙工人在 3.5 米高处安装组件。HSE 安全官孙强配三语翻译法蒂玛主持 15 分钟晨会：点名查 PPE、100% 安全带系挂、WBGT 超 32°C 停工与无责停工权！",
     participants: ["sun_qiang", "ahmed_site", "fatima_hse", "mr_liu"],
     keyTakeaways: [

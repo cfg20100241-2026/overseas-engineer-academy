@@ -1455,7 +1455,7 @@ const MAP_STATIONS = [
     envChips: ["☀️ 50°C 沙漠酷热", "⚡ 2.6 GW 单体光伏", "🎯 第 2 章：入职出征"],
     title: "第二站：飞越丝路 · 驻扎沙特 2.6 GW 沙漠营地",
     desc: "跨越 7,000 公里西进红海之滨！完成国内/海外双轨入职、签收《海外派遣确认函》，在刘文军导师带领下适应周日至周四工作制、斋月作息与沙漠营地生活。",
-    sceneImg: "assets/images/scene-solar-park.jpg",
+    sceneImg: "assets/images/scene-ch2-departure.jpg",
     guideId: "mr_liu",
     guideQuote: "“抵达吉达东南 80 公里沙漠营地！记住：技术是底气，跨文化适应力和韧性决定你走多远。”",
     ctaLabel: "飞往第 2 章 · 入职与沙特营地 →"
@@ -1791,7 +1791,7 @@ function renderHome() {
 
       <div class="chapter-card" onclick="navigateTo('ch2')">
         <div class="chapter-card-img">
-          <img src="assets/images/scene-solar-park.jpg" alt="Chapter 2" />
+          <img src="assets/images/scene-ch2-departure.jpg" alt="Chapter 2" />
           <span class="chapter-card-badge">CHAPTER 02 · 入职与出征</span>
         </div>
         <div class="chapter-card-body">
@@ -1822,7 +1822,7 @@ function renderHome() {
       </div>
       <div class="chapter-card" onclick="navigateTo('ch4')">
         <div class="chapter-card-img">
-          <img src="assets/images/scene-riyadh-office.jpg" alt="Chapter 4" />
+          <img src="assets/images/scene-ch4-bid-defense.jpg" alt="Chapter 4" />
           <span class="chapter-card-badge">CHAPTER 04 · 国际招投标</span>
         </div>
         <div class="chapter-card-body">
@@ -1838,7 +1838,7 @@ function renderHome() {
 
       <div class="chapter-card" onclick="navigateTo('ch5')">
         <div class="chapter-card-img">
-          <img src="assets/images/scene-riyadh-office.jpg" alt="Chapter 5" />
+          <img src="assets/images/scene-ch5-negotiation.jpg" alt="Chapter 5" />
           <span class="chapter-card-badge">CHAPTER 05 · 合同谈判</span>
         </div>
         <div class="chapter-card-body">
@@ -1870,7 +1870,7 @@ function renderHome() {
 
       <div class="chapter-card" onclick="navigateTo('ch7')">
         <div class="chapter-card-img">
-          <img src="assets/images/scene-solar-park.jpg" alt="Chapter 7" />
+          <img src="assets/images/scene-ch7-site-safety.jpg" alt="Chapter 7" />
           <span class="chapter-card-badge">CHAPTER 07 · 现场管控</span>
         </div>
         <div class="chapter-card-body">
@@ -2713,7 +2713,7 @@ function renderChapter2() {
 
   return renderPagedChapter({
     chKey: "ch2Step",
-    bannerImg: "assets/images/scene-solar-park.jpg",
+    bannerImg: "assets/images/scene-ch2-departure.jpg",
     eyebrow: "CHAPTER 02 · ONBOARDING TO SAUDI DEPARTURE",
     chapterTitle: "第 2 章：入职 SinoPower 与沙特出征",
     tasks,
@@ -3095,7 +3095,7 @@ function renderChapter4() {
   return buildStandardChapterView({
     num: 4,
     chShort: "国际 EPC 招投标实战",
-    banner: "assets/images/scene-riyadh-office.jpg",
+    banner: "assets/images/scene-ch4-bid-defense.jpg",
     eyebrow: "CHAPTER 04 · 45-DAY BIDDING SPRINT & RIYADH DEFENSE",
     chapterTitle: "第 4 章：国际 EPC 招投标与评标答辩",
     procShort: "45 天投标六步流程",
@@ -3128,7 +3128,7 @@ function renderChapter5() {
   return buildStandardChapterView({
     num: 5,
     chShort: "国际工程合同谈判",
-    banner: "assets/images/scene-riyadh-office.jpg",
+    banner: "assets/images/scene-ch5-negotiation.jpg",
     eyebrow: "CHAPTER 05 · FIDIC SILVER BOOK NEGOTIATION",
     chapterTitle: "第 5 章：国际工程项目合同谈判",
     procShort: "合同谈判四大主线",
@@ -3194,7 +3194,7 @@ function renderChapter7() {
   return buildStandardChapterView({
     num: 7,
     chShort: "沙漠现场管理与施工控制",
-    banner: "assets/images/scene-solar-park.jpg",
+    banner: "assets/images/scene-ch7-site-safety.jpg",
     eyebrow: "CHAPTER 07 · 50°C SITE MANAGEMENT & HSE CONTROL",
     chapterTitle: "第 7 章：50°C 沙漠现场管理与安全控制",
     procShort: "50°C 现场管控六步法",

@@ -214,7 +214,7 @@ window.COURSE_DATA = {
       title: "Scene 2: Overseas Assignment Pre-Departure Briefing",
       cnTitle: "场景二：沙特出征前行前简报会",
       location: "Overseas Business Dept. Meeting Room · 3 Weeks Before Departure",
-      banner: "assets/images/scene-solar-park.jpg",
+      banner: "assets/images/scene-ch2-departure.jpg",
       summary: "登机前三周的终极行前简报！涵盖 8 月 28 日赴吉达航班、50°C 沙漠营地生活、周日至周四工作制、斋月作息、RMB 18,000 + USD 3,500 薪酬发放、安全纪律与 40 kg 行李 + 1 m³ 海运配额。",
       participants: ["director_wang", "li_wei", "mr_liu", "ms_chen"],
       keyTakeaways: [
