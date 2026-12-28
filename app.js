@@ -577,10 +577,10 @@ function setMajorTrack(trackId, silent) {
   saveState();
   if (!silent && window.showToast) {
     const m = MAJOR_TRACKS[trackId];
-    showToast(`${m.icon} 已切换为【${m.name}】赛道：简历生成、改写题、专业面试追问与词汇已同步定制！`);
+    showToast(`${m.icon} 已切换为【${m.name}】专业：简历生成、改写题、专业面试追问与词汇已同步定制！`);
   }
   if (!silent && window.recordTrajectory) {
-    recordTrajectory(`切换专业赛道：${MAJOR_TRACKS[trackId].name}`, "MAJOR");
+    recordTrajectory(`切换所属专业：${MAJOR_TRACKS[trackId].name}`, "MAJOR");
   }
   if (!silent) renderApp();
 }
@@ -1767,8 +1767,8 @@ function renderHome() {
 
     <div class="section-heading">
       <div>
-        <h2>🗺️ 三大核心章节快速入口</h2>
-        <p>覆盖沙特 Gulf Horizon Solar Park (2.6 GW) 与印尼 Terra Arc High-Speed Corridor 两大旗舰工程 · 综合进度 ${s.overall}%</p>
+        <h2>🗺️ 七大核心章节快速入口（Ch 1–7 全流程）</h2>
+        <p>完整覆盖从校园求职、入职出征、项目初访、招投标、合同谈判、动员执行到 50°C 现场管控 · 综合进度 ${s.overall}%</p>
       </div>
     </div>
 
@@ -2101,7 +2101,7 @@ function renderChapter1() {
                 <button class="subtab ${STATE.ch1Verb === v ? "active" : ""}" onclick="STATE.ch1Verb='${v}';renderApp()">${v}</button>
               `).join("")}
             </div>
-            <p style="font-size:13.5px;color:var(--cyan);margin-bottom:6px">${curMajor.icon} 当前已加载【${curMajor.name}】专属工程词库（可在顶部随时切换大类）</p>
+            <p style="font-size:13.5px;color:var(--cyan);margin-bottom:6px">${curMajor.icon} 当前已加载【${curMajor.name}】专属工程词库（可在顶部随时切换专业）</p>
             <p style="font-size:14px;color:var(--gold-bright);margin-bottom:10px">Formula: <code>${verbData.formula}</code></p>
             <div class="slot-grid">
               ${slotKeys.map(k => `
