@@ -258,7 +258,21 @@ window.EXTRA_CHAPTERS = {
       { id: "v4_04", en: "Technical Deviation", cn: "技术偏离", note: "投标方案与招标技术规范之间的差异项，需在偏离表中明确声明" },
       { id: "v4_05", en: "Liquidated Damages (LD)", cn: "违约金 / 误期损害赔偿", note: "未能按期完工或未达性能保证时按约定比例赔付业主的金额" },
       { id: "v4_06", en: "Bid Defense", cn: "投标答辩", note: "入围短名单后向业主评标委员会现场陈述并接受质询的关键环节" }
-    ]
+    ],
+    writingTask: {
+      title: "✍️ 书面练习：起草《RFP 技术澄清函》核心条款",
+      promptEn: "Draft a concise RFP Clarification Request to GHEDC asking about soiling loss assumptions and 1P tracker wind certification. Replace the bracketed placeholders with clear, formal engineering English.",
+      promptCn: "向沙特业主 GHEDC 提交一封正式的招标文件澄清函，确认沙漠积灰假设与 1P 支架抗风认证要求。",
+      facts: [
+        "Reference: Tender No. GHEDC-NREP-2024-SOL-026 (2.6 GW Solar PV)",
+        "Query 1: Confirm whether robotic dry-cleaning operating data from Qatar/UAE satisfies Section 4.3 soiling justification",
+        "Query 2: Confirm whether third-party 45 m/s wind certification meets the 50-year site gust criterion",
+        "Tone: Formal, polite, requesting written response 10 days before tender deadline"
+      ],
+      starter: "Dear Tender Committee,\n\nWith reference to [填写招标编号], SinoPower respectfully requests clarification on two technical items:\n1. Regarding Section 4.3, please confirm whether [填写积灰损耗与机器人干洗实测数据说明].\n2. Regarding tracker survivability, please confirm that [填写45 m/s第三方抗风认证标准].\n\nWe would appreciate your written response [填写期望回复时间].\n\nYours faithfully,\nBid Team, SinoPower",
+      keywords: ["clarification", "soiling", "45 m/s", "confirm", "response"],
+      modelAnswer: "Dear Tender Committee,\n\nWith reference to Tender No. GHEDC-NREP-2024-SOL-026, SinoPower respectfully requests clarification on two technical items:\n1. Regarding Section 4.3, please confirm whether operating data from our coastal desert plants in Qatar and the UAE using 14-day robotic dry-cleaning is acceptable to justify our 4.5% soiling loss assumption.\n2. Regarding single-axis tracker survivability, please confirm that third-party wind-tunnel certification up to 45 m/s gusts satisfies the site's 50-year wind speed requirement.\n\nWe would appreciate your written response at least 10 days prior to the tender submission deadline.\n\nYours faithfully,\nBid Team, SinoPower"
+    }
   },
 
   chapter5: {
@@ -285,7 +299,21 @@ window.EXTRA_CHAPTERS = {
       { id: "v5_04", en: "Performance Bond", cn: "履约保函", note: "通常为合同总价 10% 的银行担保，PAC 验收后常争取降至 5%" },
       { id: "v5_05", en: "Bearing Capacity", cn: "地基承载力", note: "岩土钻孔测得的土地承重指标 (kPa)，直接决定是否需要打桩加固" },
       { id: "v5_06", en: "Term Sheet", cn: "条款清单", note: "每轮谈判后快速记录临时共识与待定事项的书面纪要文件" }
-    ]
+    ],
+    writingTask: {
+      title: "✍️ 书面练习：起草《一揽子谈判条款备忘录 (Term Sheet)》",
+      promptEn: "Draft a concise Term Sheet summary after Round 3 commercial negotiations on the LD cap, extreme-heat force majeure, and grid-delay EOT.",
+      promptCn: "将第三轮商务谈判达成的“一揽子打包方案”整理为清晰的英文条款清单，发给业主与法务团队留痕确认。",
+      facts: [
+        "Aggregate LD Cap: 10% of contract price (6% delay sub-cap + 4% performance sub-cap), subject to board approval",
+        "Force Majeure: Temperatures > 52°C for two consecutive days, or Beaufort Force 8 sandstorms (visibility < 100 m)",
+        "Grid Delay Protection: Extension of Time (EOT) mechanism for employer-caused substation/grid connection delays",
+        "Next Step: Minutes and clean term sheet circulated within 24 hours"
+      ],
+      starter: "Subject: Term Sheet Summary — Round 3 Commercial Negotiation\n\nFollowing today's constructive discussion, SinoPower summarizes the proposed package deal (subject to board approval):\n1. Liquidated Damages Cap: [填写总上限及延期/性能分项上限].\n2. Force Majeure: [填写52°C极端高温与8级沙尘暴界定条件].\n3. Grid Interface: [填写业主原因并网延误的EOT工期顺延机制].\n\nPlease confirm [填写24小时内确认与推进下一步].",
+      keywords: ["10%", "52", "Force Majeure", "EOT", "24 hours"],
+      modelAnswer: "Subject: Term Sheet Summary — Round 3 Commercial Negotiation\n\nFollowing today's constructive discussion, SinoPower summarizes the proposed package solution (subject to respective board approvals):\n1. Liquidated Damages Cap: An aggregate LD cap of 10% of the contract price, comprising sub-caps of 6% for delay and 4% for performance.\n2. Force Majeure: Ambient temperatures exceeding 52°C for two consecutive days, or severe sandstorms of Beaufort Force 8 or above with visibility below 100 meters, shall qualify as Force Majeure events.\n3. Grid Interface: An Extension of Time (EOT) mechanism shall apply to employer-caused grid or substation connection delays.\n\nPlease review and share any comments within 24 hours so both teams may proceed to management sign-off."
+    }
   },
 
   chapter6: {
@@ -313,7 +341,21 @@ window.EXTRA_CHAPTERS = {
       { id: "v6_04", en: "Customs Clearance", cn: "海关清关", note: "跨境工程设备在目的港（如吉达港）办理税费与放行的关键环节" },
       { id: "v6_05", en: "Change Order (CO / VO)", cn: "工程变更令", note: "对合同范围、价格或工期进行正式书面调整的法律文件" },
       { id: "v6_06", en: "Interim Payment Certificate (IPC)", cn: "期中付款证书", note: "监理与业主签发的阶段性进度款结算凭证" }
-    ]
+    ],
+    writingTask: {
+      title: "✍️ 书面练习：撰写《月度进度偏差与纠偏说明邮件》",
+      promptEn: "Write a formal Monthly Progress Report (MPR-08) update email to GHEDC & Northstar Supervision explaining the -1.7pp schedule variance and your 4-point mitigation plan.",
+      promptCn: "向业主 GHEDC 与英籍监理总监发出第 8 月进度说明邮件，做到“数据对比基准 + 延误配量化赶工方案”。",
+      facts: [
+        "Overall Progress: 43.3% actual vs. 45.0% baseline (-1.7pp variance)",
+        "Root Cause: 2-week central inverter delay at Jeddah Port + 48°C heat slowing DC cabling",
+        "Mitigation Plan: Dedicated customs broker (10d→3d), 48h heavy-haulage convoy, 40 extra technicians on split shifts",
+        "Action Requested: GHEDC customs support letter within 48 hours"
+      ],
+      starter: "Subject: Month 8 Progress Update & Inverter Recovery Plan\n\nDear Khalid and John,\n\nIn Month 8, overall physical progress reached [填写实际与基准对比及偏差]. The variance is primarily caused by [填写吉达港逆变器延误与高温原因].\n\nTo protect Milestone M-07, we have activated a recovery plan: [填写清关提速、陆运与40名增援电工两班倒措施].\n\nWe kindly request GHEDC to [填写48小时内出具海关支持函请求].\n\nBest regards,\nLi Ming, Project Manager",
+      keywords: ["43.3%", "45.0%", "Jeddah", "customs", "48 hours"],
+      modelAnswer: "Subject: Month 8 Progress Update & Inverter Recovery Plan\n\nDear Khalid and John,\n\nIn Month 8, overall physical progress reached 43.3% against the 45.0% baseline (a schedule variance of -1.7 percentage points). This variance is primarily driven by a two-week central inverter delay at Jeddah Port and 48°C desert heat affecting DC cable-pulling productivity.\n\nTo protect Milestone M-07, we have activated an immediate recovery plan: engaging a dedicated customs broker to cut clearance from 10 to 3 days, deploying a 48-hour heavy-haulage convoy, and adding 40 electrical technicians on split shifts.\n\nWe kindly request GHEDC to issue the customs support letter within 48 hours to expedite port release.\n\nBest regards,\nLi Ming, Project Manager"
+    }
   },
 
   chapter7: {
@@ -342,6 +384,20 @@ window.EXTRA_CHAPTERS = {
       { id: "v7_04", en: "Stop-Work Authority", cn: "无责停工权", note: "赋予任何人员发现重大安全隐患时立即叫停作业而不受责罚的权利" },
       { id: "v7_05", en: "Work at Height", cn: "高处作业", note: "在 2 米及以上高度施工，必须 100% 系挂安全带 (harness tie-off)" },
       { id: "v7_06", en: "Confined Space", cn: "受限空间", note: "进出口受限、通风不良的地下井/电缆沟，入内前必测氧气与气体" }
-    ]
+    ],
+    writingTask: {
+      title: "✍️ 书面练习：起草《HSE 隐患不符合项整改单 (NCR)》",
+      promptEn: "Complete a clear, action-oriented HSE Non-Conformance Report (NCR) for the Zone 2 scuffed 11 kV cable incident, specifying immediate containment and preventive actions.",
+      promptCn: "针对 2 区 11 kV 带电电缆外护套破损的高危隐患，用简明有力的英文起草不符合项整改单（NCR）。",
+      facts: [
+        "NCR Ref: NC-HSE-2024-089 · Location: Zone 2 Cable Trench · Severity: High",
+        "Observation: Outer sheath of energized 11 kV cable scuffed during mechanical backfilling",
+        "Immediate Action: Stop work immediately, de-energize & isolate circuit, replace 15 m cable section",
+        "Preventive Action: Re-brief crew during Toolbox Talk and require hand-digging within 1 m of live cables"
+      ],
+      starter: "HSE NON-CONFORMANCE REPORT (Ref: NC-HSE-2024-089)\nSeverity: High | Location: [填写区域]\n\n1. Observation: [填写11 kV电缆破损情况].\n2. Immediate Containment: [填写立即停工、断电隔离与更换15米电缆措施].\n3. Preventive Action: [填写班前晨会宣贯与人工开挖防护措施].\n\nStatus: Work suspended until HSE verification sign-off.",
+      keywords: ["11 kV", "de-energize", "isolate", "15", "Toolbox"],
+      modelAnswer: "HSE NON-CONFORMANCE REPORT (Ref: NC-HSE-2024-089)\nSeverity: High | Location: Zone 2 Cable Trench\n\n1. Observation: During mechanical backfilling, the outer sheath of an energized 11 kV cable in Zone 2 trench was scuffed.\n2. Immediate Containment: Stop-Work Authority was exercised immediately. The circuit was de-energized and isolated under LOTO, and the damaged 15-meter cable section is being replaced and insulation-tested.\n3. Preventive Action: All crews will be re-briefed at tomorrow's Toolbox Talk, and strictly manual excavation is mandated within 1 meter of energized cables.\n\nStatus: Work remains suspended pending HSE Officer verification sign-off."
+    }
   }
 };
